@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { Camera, ImagePlus, X } from 'lucide-react'
-import { api, ApiError } from './api'
+import { Camera, ChevronDown, ImagePlus, X } from 'lucide-react'
+import { api, ApiError, type LocationOption } from './api'
 import { useAuth } from './auth'
 
 export function RegistrationSteps({ step }: { step: 1 | 2 }) {
@@ -29,7 +29,7 @@ function ImagePicker({ kind, file, onChange }: { kind: 'avatar' | 'cover'; file:
         const selected = event.target.files?.[0]; event.target.value = ''
         if (!selected) return
         if (!['image/jpeg', 'image/png'].includes(selected.type)) { setError('Выберите изображение в формате JPG или PNG.'); return }
-        if (selected.size > 5 * 1024 * 1024 || selected.size === 0) { setError('Выберите непустое изображение размером до 5 МБ.'); return }
+        if (selected.size > 10 * 1024 * 1024 || selected.size === 0) { setError('Выберите непустое изображение размером до 10 МБ.'); return }
         setError(''); onChange(selected)
       }}/>
     </label>
@@ -44,7 +44,11 @@ export function ProfileSetupPage() {
   const [publicName, setPublicName] = useState('')
   const [description, setDescription] = useState('')
   const [country, setCountry] = useState('')
-  const [city, setCity] = useState('')
+  const [locationId, setLocationId] = useState('')
+  const [locations, setLocations] = useState<LocationOption[]>([])
+  const [locationsLoading, setLocationsLoading] = useState(true)
+  const [locationsError, setLocationsError] = useState('')
+  const [locationsAttempt, setLocationsAttempt] = useState(0)
   const [avatar, setAvatar] = useState<File | null>(null)
   const [cover, setCover] = useState<File | null>(null)
   const [username, setUsername] = useState('')
@@ -57,9 +61,17 @@ export function ProfileSetupPage() {
     if (!auth.account || owner.current === auth.account.user.id) return
     owner.current = auth.account.user.id
     setUsername(auth.account.user.username); setPublicName(auth.account.user.username)
-    setDescription(''); setCountry(''); setCity(''); setAvatar(null); setCover(null)
+    setDescription(''); setCountry(''); setLocationId(''); setAvatar(null); setCover(null)
     uploaded.current = new WeakMap()
   }, [auth.account])
+  useEffect(() => {
+    const controller = new AbortController()
+    setLocationsLoading(true); setLocationsError('')
+    api.locations(controller.signal).then(result => { if (!controller.signal.aborted) setLocations(result) }).catch(() => {
+      if (!controller.signal.aborted) setLocationsError('Не удалось загрузить города.')
+    }).finally(() => { if (!controller.signal.aborted) setLocationsLoading(false) })
+    return () => controller.abort()
+  }, [locationsAttempt])
   if (auth.account?.profile) return <Navigate to="/profile" replace/>
 
   async function resume(event: FormEvent<HTMLFormElement>) {
@@ -72,7 +84,7 @@ export function ProfileSetupPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError('')
     if (!publicName.trim()) { setError('Введите отображаемое имя.'); return }
-    if (!!country.trim() !== !!city.trim()) { setError('Укажите и страну, и город или оставьте оба поля пустыми.'); return }
+    if (country && !locations.some(value => String(value.id) === locationId && value.country === country)) { setError('Выберите город или оставьте местоположение пустым.'); return }
     const token = auth.token
     if (!token || !auth.account) return
     setBusy(true)
@@ -86,10 +98,16 @@ export function ProfileSetupPage() {
       return result.id
     }
     try {
+      let selectedLocationId = locationId ? Number(locationId) : null
+      if (locationId) {
+        setStatus('Сохраняем местоположение…')
+        const location = await api.resolveLocation(token, Number(locationId))
+        selectedLocationId = location.id
+      }
       const avatarFileId = await upload(avatar, 'Загружаем аватарку…')
       const coverFileId = await upload(cover, 'Загружаем обложку…')
       setStatus('Сохраняем профиль…')
-      await auth.createProfile({ publicName: publicName.trim(), description: description.trim(), country: country.trim(), city: city.trim(), avatarFileId, coverFileId })
+      await auth.createProfile({ publicName: publicName.trim(), description: description.trim(), locationId: selectedLocationId, avatarFileId, coverFileId })
       navigate('/profile', { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) auth.logout()
@@ -116,14 +134,20 @@ export function ProfileSetupPage() {
         <div className="profile-image-fields">
           <ImagePicker kind="cover" file={cover} onChange={setCover}/>
           <ImagePicker kind="avatar" file={avatar} onChange={setAvatar}/>
-          <p className="field-hint image-hint">Изображения необязательны. JPG или PNG, до 5 МБ и 20 Мп каждое.</p>
+          <p className="field-hint image-hint">Изображения необязательны. JPG или PNG, до 10 МБ каждое.</p>
         </div>
         <label className="field"><span>Отображаемое имя</span><input name="publicName" value={publicName} onChange={e => setPublicName(e.target.value)} maxLength={255} required autoComplete="nickname" placeholder="Как вас называть?"/></label>
         <label className="field"><span>О себе и своих увлечениях <small>необязательно</small></span><textarea name="description" rows={4} maxLength={4000} value={description} onChange={e => setDescription(e.target.value)} placeholder="Что вы коллекционируете? С чего всё началось?"/></label>
         <div className="location-fields">
-          <label className="field"><span>Страна <small>необязательно</small></span><input name="country" autoComplete="country-name" maxLength={255} value={country} onChange={e => setCountry(e.target.value)} placeholder="Например, Россия"/></label>
-          <label className="field"><span>Город <small>необязательно</small></span><input name="city" autoComplete="address-level2" maxLength={255} value={city} onChange={e => setCity(e.target.value)} placeholder="Например, Москва"/></label>
+          <label className="field"><span>Страна <small>необязательно</small></span><div className="select-wrap"><select name="country" value={country} disabled={locationsLoading || !locations.length} onChange={e => { setCountry(e.target.value); setLocationId('') }}>
+            <option value="">Не указывать</option>{[...new Set(locations.map(value => value.country))].map(value => <option key={value} value={value}>{value}</option>)}
+          </select><ChevronDown size={16}/></div></label>
+          <label className="field"><span>Город <small>необязательно</small></span><div className="select-wrap"><select name="locationId" value={locationId} disabled={!country || locationsLoading} onChange={e => setLocationId(e.target.value)}>
+            <option value="">{country ? 'Выберите город' : 'Сначала выберите страну'}</option>{locations.filter(value => value.country === country).map(value => <option key={value.id} value={value.id}>{value.city}</option>)}
+          </select><ChevronDown size={16}/></div></label>
         </div>
+        {locationsLoading && <p className="field-hint" role="status">Загружаем города…</p>}
+        {locationsError ? <p className="field-hint">{locationsError} <button type="button" className="text-link" onClick={() => setLocationsAttempt(value => value + 1)}>Повторить</button></p> : null}
         <p className="form-note profile-visibility">Эти данные будут видны в вашем профиле. Почта остаётся приватной.</p>
         <button type="submit" className="button primary full" disabled={busy || !auth.token || !auth.account}>{busy ? status || 'Подождите…' : 'Завершить регистрацию'}</button>
       </fieldset>

@@ -420,6 +420,9 @@ p { line-height:1.65; }
 .image-hint { margin:14px 0 0; font-size:13px; line-height:1.6; }
 .field-error { font-size:14px; color:#b42336; margin-top:8px; }
 .location-fields { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.location-fields select { width:100%; min-height:50px; font-size:16px; border:1px solid transparent; }
+.location-fields select:hover { border-color:var(--border-hover); }
+.location-fields select:disabled { color:var(--muted); cursor:default; }
 .profile-visibility { margin:0 0 20px; text-align:left; }
 .resume-session { margin-bottom:25px; padding:20px; background:var(--surface); border-radius:12px; }
 .resume-session h2 { font-size:20px; }

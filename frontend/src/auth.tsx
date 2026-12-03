@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!token || !account) throw new Error('Войдите в аккаунт, чтобы создать профиль.')
     const current = generation.current
     try {
-      const profile = await api.createProfile(token, account.user.id, input)
+      const profile = await api.createProfile(token, input)
       if (current === generation.current) setAccount(value => value ? { ...value, profile } : value)
     } catch (err) { if (err instanceof ApiError && err.status === 401) logout(); throw err }
   }

@@ -6,16 +6,17 @@ import App from '../App'
 import { AuthProvider } from '../auth'
 
 const user = { id: 7, username: 'collector', email: 'collector@example.test', createdAt: '2026-11-25' }
-const profile = { id: 3, userId: 7, publicName: 'Коллекционер', description: 'Собираю монеты', reputation: 0, avatarFileId: null, locationId: null }
+const profile = { id: 3, ownerId: 7, publicName: 'Коллекционер', description: 'Собираю монеты', reputation: 0, avatarFileId: null, locationId: null }
 const token = `test.${btoa(JSON.stringify({ sub: 'collector', exp: Math.floor(Date.now() / 1000) + 3600 }))}.test`
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
 function renderApp(path = '/') { return render(<MemoryRouter initialEntries={[path]}><AuthProvider><App/></AuthProvider></MemoryRouter>) }
 function mockApi(profileValue: typeof profile | null = profile) {
   return vi.fn(async (url: string, options?: RequestInit) => {
     if (url === '/api/auth') return json({ token })
+    if (url === '/api/locations') return json([{ id: 21, country: 'Россия', city: 'Москва' }, { id: 22, country: 'Франция', city: 'Париж' }])
     if (url === '/api/registration') return json(user)
     if (url === '/api/user/me') return json({ user, profile: profileValue })
-    if (url === '/api/registration/create_profile') return json({ ...profile, ...JSON.parse(String(options?.body)) })
+    if (url === '/api/registration/profile') return json({ ...profile, ...JSON.parse(String(options?.body)) })
     throw new Error(`Unexpected request ${url}`)
   })
 }
@@ -34,7 +35,7 @@ describe('MyCollection account flow', () => {
     expect(sessionStorage.getItem('mycollection.session')).toBeNull()
     expect(screen.getByRole('link', { name: 'Регистрация' })).toBeTruthy()
   })
-  it('registers, signs in, and creates a profile with the authenticated user id', async () => {
+  it('registers, signs in, and creates a profile without sending an owner id', async () => {
     const fetchMock = mockApi(null); vi.stubGlobal('fetch', fetchMock); const actor = userEvent.setup(); renderApp('/register')
     await actor.type(screen.getByLabelText('Электронная почта'), user.email)
     await actor.type(screen.getByLabelText('Логин'), 'collector')
@@ -47,8 +48,8 @@ describe('MyCollection account flow', () => {
     await actor.type(screen.getByLabelText(/О себе и своих увлечениях/), 'Собираю монеты')
     await actor.click(screen.getByRole('button', { name: 'Завершить регистрацию' }))
     await screen.findByRole('heading', { name: 'Мой музей' })
-    const call = fetchMock.mock.calls.find(c => c[0] === '/api/registration/create_profile')
-    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ userId: 7, publicName: 'Мой музей', description: 'Собираю монеты', avatarFileId: null, coverFileId: null, country: '', city: '' })
+    const call = fetchMock.mock.calls.find(c => c[0] === '/api/registration/profile')
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ publicName: 'Мой музей', description: 'Собираю монеты', avatarFileId: null, coverFileId: null, locationId: null })
     expect(call?.[1]?.headers).toMatchObject({ Authorization: `Bearer ${token}` })
     expect(screen.queryByRole('button', { name: 'Завершить регистрацию' })).toBeNull()
   })

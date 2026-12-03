@@ -44,7 +44,7 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/secured", "/info", "/user/me", "/registration/create_profile", "/files").authenticated()
+                        .requestMatchers("/secured", "/info", "/user/me", "/registration/profile", "/media").authenticated()
                         .requestMatchers("/admin").hasRole("ADMIN")
                         .anyRequest().permitAll()
                 )
