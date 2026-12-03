@@ -46,6 +46,16 @@ public class ProfileEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
+            name = "cover_file_id",
+            foreignKey = @ForeignKey(
+                    name = "fk_profile_cover_file",
+                    options = ForeignKeyOptions.CASCADE_UPDATE_RESTRICT_DELETE
+            )
+    )
+    private UploadedFileEntity coverFile;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
             name = "location_id",
             foreignKey = @ForeignKey(
                     name = "fk_profile_location",
@@ -58,7 +68,7 @@ public class ProfileEntity {
     @ColumnDefault("0")
     private Integer reputation = 0;
 
-    @Column(name = "description")
+    @Column(name = "description", length = 4000)
     private String description;
 
     @Column(name = "update_at")

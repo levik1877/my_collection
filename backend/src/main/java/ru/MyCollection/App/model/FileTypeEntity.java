@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
+import ru.MyCollection.App.model.entityEnums.FileCategory;
 
 @Entity
 @Table(name = "file_type")
@@ -20,6 +21,11 @@ public class FileTypeEntity {
 
     @Column(name = "extension", length = 50, nullable = false, unique = true)
     private String extension;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category", length = 50, nullable = false)
+    @ColumnDefault("'FILE'")
+    private FileCategory category;
 
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")

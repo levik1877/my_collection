@@ -7,6 +7,9 @@ import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import ru.MyCollection.App.model.LocationEntity;
+import ru.MyCollection.App.model.UploadedFileEntity;
+import ru.MyCollection.App.model.UserEntity;
 
 import java.time.LocalDate;
 
@@ -17,14 +20,16 @@ public class ProfileDto {
     Long id;
     @NotNull
     @Positive
-    Long userId;
+    UserEntity owner;
     @NotBlank
     @Size(max = 255)
     String publicName;
     @Positive
-    Long avatarFileId;
+    UploadedFileEntity coverFile;
     @Positive
-    Long locationId;
+    UploadedFileEntity avatarFile;
+    @Positive
+    LocationEntity location;
     Integer reputation;
     String description;
     LocalDate updateAt;

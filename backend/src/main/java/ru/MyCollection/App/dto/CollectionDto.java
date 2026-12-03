@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import ru.MyCollection.App.model.UploadedFileEntity;
 import ru.MyCollection.App.model.UserEntity;
 
 import java.time.LocalDate;
@@ -18,13 +19,15 @@ import ru.MyCollection.App.model.entityEnums.VisibilityStatus;
 public class CollectionDto {
     Long id;
     @NotNull
-    UserEntity ownerUserId;
+    UserEntity owner;
     @NotBlank
     @Size(max = 255)
     String name;
     String description;
     @Positive
-    Long coverFileId;
+    UploadedFileEntity avatarFile;
+    @Positive
+    UploadedFileEntity coverFile;
     @NotNull
     VisibilityStatus visibility;
     LocalDate createdAt;

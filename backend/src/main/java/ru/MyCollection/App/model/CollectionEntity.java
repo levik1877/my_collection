@@ -30,7 +30,7 @@ public class CollectionEntity {
                     options = ForeignKeyOptions.CASCADE_UPDATE_RESTRICT_DELETE
             )
     )
-    private UserEntity user;
+    private UserEntity owner;
 
     @Column(name = "name", length = 255, nullable = false)
     private String name;
@@ -38,8 +38,11 @@ public class CollectionEntity {
     @Column(name = "description")
     private String description;
 
+    @Column(name = "avatar_file_id") // foreign key
+    private Long avatarFile;
+
     @Column(name = "cover_file_id") // foreign key
-    private Long coverFileId;
+    private Long coverFile;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "visibility", nullable = false)

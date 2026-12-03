@@ -20,9 +20,9 @@ import ru.MyCollection.App.model.entityEnums.VisibilityStatus;
 public class ItemDto {
     Long id;
     @NotNull
-    CollectionEntity collectionId;
+    CollectionEntity collection;
     @NotNull
-    UserEntity ownerUserId;
+    UserEntity owner;
     @NotBlank
     @Size(max = 255)
     String name;

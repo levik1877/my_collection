@@ -38,20 +38,25 @@ public class ProfileService {
     public ProfileDto createProfile(ProfileDto profileToCreate) {
         var entityToSave = new ProfileEntity(
                 null,
-                userRepository.findById(profileToCreate.getUserId())
+                userRepository.findById(profileToCreate.getOwner().getId())
                         .orElseThrow(() -> new EntityNotFoundException(
-                                "Not found user by id = " + profileToCreate.getUserId()
+                                "Not found user by id = " + profileToCreate.getOwner()
                         )),
                 profileToCreate.getPublicName(),
-                profileToCreate.getAvatarFileId() == null ? null :
-                        uploadedFileRepository.findById(profileToCreate.getAvatarFileId())
+                profileToCreate.getAvatarFile() == null ? null :
+                        uploadedFileRepository.findById(profileToCreate.getAvatarFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
-                                        "Not found file by id = " + profileToCreate.getAvatarFileId()
+                                        "Not found file by id = " + profileToCreate.getAvatarFile()
                                 )),
-                profileToCreate.getLocationId() == null ? null :
-                        locationRepository.findById(profileToCreate.getLocationId())
+                profileToCreate.getCoverFile() == null ? null :
+                        uploadedFileRepository.findById(profileToCreate.getCoverFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
-                                        "Not found location by id = " + profileToCreate.getLocationId()
+                                        "Not found file by id = " + profileToCreate.getCoverFile()
+                                )),
+                profileToCreate.getLocation() == null ? null :
+                        locationRepository.findById(profileToCreate.getLocation().getId())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                        "Not found location by id = " + profileToCreate.getLocation()
                                 )),
                 0,
                 profileToCreate.getDescription(),
@@ -71,20 +76,25 @@ public class ProfileService {
 
         var profileToSave = new ProfileEntity(
                 profileEntity.getId(),
-                userRepository.findById(profileToUpdate.getUserId())
+                userRepository.findById(profileToUpdate.getOwner().getId())
                         .orElseThrow(() -> new EntityNotFoundException(
-                                "Not found user by id = " + profileToUpdate.getUserId()
+                                "Not found user by id = " + profileToUpdate.getOwner()
                         )),
                 profileToUpdate.getPublicName(),
-                profileToUpdate.getAvatarFileId() == null ? null :
-                        uploadedFileRepository.findById(profileToUpdate.getAvatarFileId())
+                profileToUpdate.getAvatarFile() == null ? null :
+                        uploadedFileRepository.findById(profileToUpdate.getAvatarFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
-                                        "Not found file by id = " + profileToUpdate.getAvatarFileId()
+                                        "Not found file by id = " + profileToUpdate.getAvatarFile()
                                 )),
-                profileToUpdate.getLocationId() == null ? null :
-                        locationRepository.findById(profileToUpdate.getLocationId())
+                profileToUpdate.getCoverFile() == null ? null :
+                        uploadedFileRepository.findById(profileToUpdate.getCoverFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
-                                        "Not found location by id = " + profileToUpdate.getLocationId()
+                                        "Not found file by id = " + profileToUpdate.getCoverFile()
+                                )),
+                profileToUpdate.getLocation() == null ? null :
+                        locationRepository.findById(profileToUpdate.getLocation().getId())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                        "Not found location by id = " + profileToUpdate.getLocation()
                                 )),
                 profileToUpdate.getReputation(),
                 profileToUpdate.getDescription(),
@@ -123,10 +133,11 @@ public class ProfileService {
     private ProfileDto toDto(ProfileEntity profile) {
         return new ProfileDto(
                 profile.getId(),
-                profile.getOwner().getId(),
+                profile.getOwner(),
                 profile.getPublicName(),
-                profile.getAvatarFile() == null ? null : profile.getAvatarFile().getId(),
-                profile.getLocation() == null ? null : profile.getLocation().getId(),
+                profile.getCoverFile(),
+                profile.getAvatarFile(),
+                profile.getLocation() == null ? null : profile.getLocation(),
                 profile.getReputation(),
                 profile.getDescription(),
                 profile.getUpdateAt(),
