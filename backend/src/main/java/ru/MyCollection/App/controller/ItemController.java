@@ -18,6 +18,13 @@ public class ItemController {
     private final ItemService itemService;
 
 
+    @GetMapping("/{id}")
+    public ResponseEntity<CatalogResponseDto> getItem(@PathVariable Long id, Principal principal) {
+        return ResponseEntity.status(HttpStatus.OK).body(
+                itemService.getVisibleItemById(id, principal == null ? null : principal.getName())
+        );
+    }
+
     @PostMapping("/{id}/like")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<LikeCountDto> addLike(@PathVariable Long id, Principal principal) {

@@ -70,6 +70,22 @@ public class ItemService {
         return result;
     }
 
+    @Transactional(readOnly = true)
+    public CatalogResponseDto getVisibleItemById(Long id, String username) {
+        var viewer = username == null ? null : userService.getActiveUser(username);
+        var item = repository.findById(id)
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
+                        !Boolean.TRUE.equals(value.getUser().getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"));
+        var collection = collectionService.getActiveCollection(item.getCollectionId().getId());
+        if (!collectionService.canRead(collection, viewer) ||
+                !(viewer != null && item.getUser().getId().equals(viewer.getId()) ||
+                        item.getVisibility() == VisibilityStatus.PUBLIC && item.getStatus() == ItemStatus.APPROVED)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found");
+        }
+        return toResponseDto(toDto(item));
+    }
+
     private ItemEntity getItem(Long id) {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");

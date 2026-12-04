@@ -1,3 +1,4 @@
+import { PhotoGallery } from './PhotoGallery'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Camera, ChevronDown, ImagePlus, X } from 'lucide-react'
@@ -22,9 +23,9 @@ function ImagePicker({ kind, file, onChange, existing }: { existing?: string | n
     return () => URL.revokeObjectURL(url)
   }, [file, existing])
   return <div className={`image-picker ${kind}-picker`}>
-    <label className="image-picker-label">
-      <span className="image-preview">{preview ? <img src={preview} alt={`Предпросмотр: ${title.toLowerCase()}`}/> : kind === 'avatar' ? <Camera size={25}/> : <ImagePlus size={26}/>}</span>
-      <span className="image-picker-caption"><strong>{title}</strong><span>{file || existing ? 'Заменить изображение' : 'Выбрать изображение'}</span></span>
+    <div className="image-picker-label">
+      <span className="image-preview">{preview ? <PhotoGallery photos={[{src:preview,alt:`Предпросмотр: ${title.toLowerCase()}`}]} /> : kind === 'avatar' ? <Camera size={25}/> : <ImagePlus size={26}/>}</span>
+      <button type="button" className="image-picker-caption" onClick={() => input.current?.click()}><strong>{title}</strong><span>{file || existing ? 'Заменить изображение' : 'Выбрать изображение'}</span></button>
       <input ref={input} className="visually-hidden" type="file" accept="image/jpeg,image/png" aria-label={title} onChange={event => {
         const selected = event.target.files?.[0]; event.target.value = ''
         if (!selected) return
@@ -32,7 +33,7 @@ function ImagePicker({ kind, file, onChange, existing }: { existing?: string | n
         if (selected.size > 10 * 1024 * 1024 || selected.size === 0) { setError('Выберите непустое изображение размером до 10 МБ.'); return }
         setError(''); onChange(selected)
       }}/>
-    </label>
+    </div>
     {file && <button type="button" className="icon-button remove-image" aria-label={`Удалить ${kind === 'avatar' ? 'аватарку' : 'обложку'}`} onClick={() => { onChange(null); setError('') }}><X size={18}/></button>}
     {error && <p className="field-error" role="alert">{error}</p>}
   </div>
