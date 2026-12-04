@@ -18,7 +18,7 @@ import ru.MyCollection.App.service.UploadedFileService;
 
 import java.io.IOException;
 import java.security.Principal;
-import java.util.Map;
+import ru.MyCollection.App.dto.UploadResponseDto;
 
 @RestController
 @RequestMapping("/media")
@@ -31,7 +31,7 @@ public class UploadedFileController {
 
     @PreAuthorize("isAuthenticated()")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> upload(
+    public ResponseEntity<UploadResponseDto> upload(
             @RequestParam("file") MultipartFile file,
             Principal principal
     ) throws IOException {
@@ -52,12 +52,8 @@ public class UploadedFileController {
                 .build()
                 .toUriString();
 
-        return ResponseEntity.status(201).body(
-                Map.of(
-                        "id", uploadedFile.getId(),
-                        "filename", uploadedFile.getUri(),
-                        "url", url
-                )
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                new UploadResponseDto(uploadedFile.getId(), uploadedFile.getUri(), url)
         );
     }
 
@@ -70,7 +66,7 @@ public class UploadedFileController {
 
         String contentType = fileStorageService.getContentType(filename);
 
-        return ResponseEntity.ok()
+        return ResponseEntity.status(HttpStatus.OK)
                 .contentType(MediaType.parseMediaType(contentType))
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,

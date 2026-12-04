@@ -1,6 +1,7 @@
 package ru.MyCollection.App.model;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -9,6 +10,7 @@ import org.hibernate.annotations.ColumnDefault;
 import java.time.OffsetDateTime;
 
 @Entity
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Table(name = "uploaded_file")
 @Data
 @NoArgsConstructor
@@ -29,6 +31,7 @@ public class UploadedFileEntity {
                     options = ForeignKeyOptions.CASCADE_UPDATE_RESTRICT_DELETE
             )
     )
+    @JsonIgnoreProperties({"email", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted"})
     private UserEntity uploader;
 
     @Column(name = "uri", nullable = false)

@@ -2,7 +2,7 @@ package ru.MyCollection.App.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -19,16 +19,13 @@ import java.time.LocalDate;
 public class ProfileDto {
     Long id;
     @NotNull
-    @Positive
+    @JsonIgnoreProperties({"email", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted", "hibernateLazyInitializer", "handler"})
     UserEntity owner;
     @NotBlank
     @Size(max = 255)
     String publicName;
-    @Positive
     UploadedFileEntity coverFile;
-    @Positive
     UploadedFileEntity avatarFile;
-    @Positive
     LocationEntity location;
     Integer reputation;
     String description;

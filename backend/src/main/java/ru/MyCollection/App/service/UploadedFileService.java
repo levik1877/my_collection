@@ -1,5 +1,10 @@
 package ru.MyCollection.App.service;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.Set;
+import java.util.ArrayList;
+import ru.MyCollection.App.model.entityEnums.FileCategory;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -160,7 +165,7 @@ public class UploadedFileService {
     private UploadedFileDto toDto(UploadedFileEntity fileEntity) {
         return new UploadedFileDto(
                 fileEntity.getId(),
-                fileEntity.getUploader().getId(),
+                fileEntity.getUploader(),
                 fileEntity.getUri(),
                 fileEntity.getName(),
                 fileEntity.getType(),
@@ -169,5 +174,12 @@ public class UploadedFileService {
                 fileEntity.getIsDeleted()
         );
     }
+    @Transactional(readOnly = true)
+    public UploadedFileEntity getImageForOwner(Long id, Long ownerId) {
+        return repository.findById(id)
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
+                        value.getUploader().getId().equals(ownerId) &&
+                        value.getType().getCategory() == FileCategory.IMAGE)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid image"));
+    }
 }
-

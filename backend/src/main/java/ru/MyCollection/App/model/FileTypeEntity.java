@@ -1,6 +1,7 @@
 package ru.MyCollection.App.model;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -8,6 +9,7 @@ import org.hibernate.annotations.ColumnDefault;
 import ru.MyCollection.App.model.entityEnums.FileCategory;
 
 @Entity
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Table(name = "file_type")
 @Data
 @NoArgsConstructor

@@ -1,5 +1,10 @@
 package ru.MyCollection.App.service;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.Set;
+import java.util.ArrayList;
+import ru.MyCollection.App.model.entityEnums.FileCategory;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -98,5 +103,16 @@ public class TagService {
                 tagEntity.getIsDeleted()
         );
     }
+    @Transactional(readOnly = true)
+    public List<TagEntity> getActiveTags(Set<Long> ids) {
+        var tags = new ArrayList<TagEntity>();
+        if (ids != null) {
+            for (var id : ids) {
+                tags.add(repository.findById(id)
+                        .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                        .orElseThrow(() -> new IllegalArgumentException("Unknown or deleted tag")));
+            }
+        }
+        return tags;
+    }
 }
-

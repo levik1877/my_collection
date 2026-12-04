@@ -1,4 +1,4 @@
-export type User = { id: number; username: string; email: string; createdAt: string | null }
+export type User = { id: number | null; username: string; email: string; createdAt: string | null }
 export type Profile = { id: number; ownerId: number; publicName: string; description: string | null; reputation: number; avatarFileId: number | null; coverFileId: number | null; avatarFilename: string | null; coverFilename: string | null; locationId: number | null; country: string | null; city: string | null }
 export type ProfileInput = { publicName: string; description: string; locationId: number | null; avatarFileId: number | null; coverFileId: number | null }
 export type LocationOption = { id: number; country: string; city: string }
@@ -38,12 +38,26 @@ export async function request<T>(path: string, options: { method?: string; body?
   }
   return data as T
 }
+type ProfileDto = { id:number; owner: {id:number;username:string;email?:string;createdAt?:string}; publicName:string;description:string|null;reputation:number;avatarFile:{id:number;uri:string}|null;coverFile:{id:number;uri:string}|null;location:{id:number;country:{name:string};city:{name:string}}|null }
+export function profileFromDto(value: ProfileDto | Profile): Profile {
+ if (!('owner' in value)) return value
+ return {id:value.id,ownerId:value.owner.id,publicName:value.publicName,description:value.description,reputation:value.reputation,avatarFileId:value.avatarFile?.id??null,coverFileId:value.coverFile?.id??null,avatarFilename:value.avatarFile?.uri??null,coverFilename:value.coverFile?.uri??null,locationId:value.location?.id??null,country:value.location?.country?.name??null,city:value.location?.city?.name??null}
+}
+function sessionUser(token:string):User {
+ let username='';try{username=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||''}catch{}
+ return {id:null,username,email:'',createdAt:null}
+}
 export const api = {
   login: (username: string, password: string) => request<{ token: string }>('/auth', { method: 'POST', body: { username, password } }),
   register: (body: Registration) => request<User>('/registration', { method: 'POST', body }),
-  me: (token: string, signal?: AbortSignal) => request<Account>('/user/me', { token, signal }),
-  createProfile: (token: string, profile: ProfileInput) => request<Profile>('/registration/profile', { method: 'POST', token, body: profile }),
-  updateProfile: (token: string, profile: ProfileInput) => request<Profile>('/users/me', { method: 'PATCH', token, body: profile }),
+  me: async (token: string, signal?: AbortSignal):Promise<Account> => {
+ try { const data=await request<ProfileDto | Account>('/user/me',{token,signal});
+ if ('user' in data) return data
+ return {user:{id:data.owner.id,username:data.owner.username,email:data.owner.email||'',createdAt:data.owner.createdAt||null},profile:profileFromDto(data)}
+ } catch(e) {if(e instanceof ApiError && e.status===404)return {user:sessionUser(token),profile:null};throw e}
+ },
+  createProfile: (token: string, profile: ProfileInput) => request<ProfileDto>('/registration/profile', { method: 'POST', token, body: profile }).then(profileFromDto),
+  updateProfile: (token: string, profile: ProfileInput) => request<ProfileDto>('/users/me', { method: 'PATCH', token, body: profile }).then(profileFromDto),
   locations: (signal?: AbortSignal) => request<LocationOption[]>('/locations', { signal }),
   resolveLocation: (token: string, cityId: number) => request<LocationOption>('/locations', { method: 'POST', token, body: { cityId } }),
   uploadImage: (token: string, file: File) => {

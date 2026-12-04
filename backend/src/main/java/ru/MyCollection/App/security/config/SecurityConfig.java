@@ -35,7 +35,7 @@ public class SecurityConfig {
                 .cors(httpSecurityCorsConfigurer ->
                         httpSecurityCorsConfigurer.configurationSource(request -> {
                             var cors = new CorsConfiguration().applyPermitDefaultValues();
-                            cors.setAllowedMethods(java.util.List.of("GET", "HEAD", "POST", "PATCH", "OPTIONS"));
+                            cors.setAllowedMethods(java.util.List.of("GET", "HEAD", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
                             return cors;
                         })
                 )

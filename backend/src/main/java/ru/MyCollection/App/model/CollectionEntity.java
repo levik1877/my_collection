@@ -74,6 +74,10 @@ public class CollectionEntity {
     )
     private Collection<TagEntity> tags;
 
+    @Column(name = "like_count", nullable = false)
+    @ColumnDefault("0")
+    private Long likeCount = 0L;
+
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")
     private Boolean isDeleted = false;

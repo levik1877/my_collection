@@ -1,6 +1,8 @@
 package ru.MyCollection.App.model;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -11,6 +13,7 @@ import java.util.Collection;
 
 @Table(name = "\"user\"")
 @Entity
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -33,6 +36,7 @@ public class UserEntity {
     private String username;
 
     @Column(name = "password_hash", length = 255, nullable = false)
+    @JsonIgnore
     private String passwordHash;
 
     @Column(name = "email", length = 255, nullable = false, unique = true)

@@ -78,6 +78,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 userEntity.getId(),
                 userEntity.getRoles(),
                 userEntity.getUsername(),
+                userEntity.getPasswordHash(),
                 userEntity.getEmail(),
                 userEntity.getEmailVerifiedAt(),
                 userEntity.getCreatedAt(),

@@ -23,9 +23,9 @@ import ru.MyCollection.App.model.entityEnums.VisibilityStatus;
 public class ItemDto {
     Long id;
     @NotNull
-    CollectionEntity collection;
+    CollectionEntity collectionId;
     @NotNull
-    UserEntity owner;
+    UserEntity user;
     @NotBlank
     @Size(max = 255)
     String name;
@@ -38,5 +38,6 @@ public class ItemDto {
     OffsetDateTime updatedAt;
     Collection<@NotNull TagEntity> tags;
     Collection<@NotNull UploadedFileEntity> images;
+    Long likeCount;
     Boolean isDeleted;
 }

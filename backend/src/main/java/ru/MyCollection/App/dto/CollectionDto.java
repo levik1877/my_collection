@@ -34,5 +34,6 @@ public class CollectionDto {
     LocalDate createdAt;
     LocalDate updatedAt;
     Collection<@NotNull TagEntity> tags;
+    Long likeCount;
     Boolean isDeleted;
 }

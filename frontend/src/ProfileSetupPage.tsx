@@ -56,11 +56,11 @@ export function ProfileSetupPage({ edit = false }: { edit?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
-  const owner = useRef<number | null>(null)
+  const owner = useRef<string | null>(null)
   const uploaded = useRef(new WeakMap<File, number>())
   useEffect(() => {
-    if (!auth.account || owner.current === auth.account.user.id) return
-    owner.current = auth.account.user.id
+    if (!auth.account || owner.current === auth.account.user.username) return
+    owner.current = auth.account.user.username
     setUsername(auth.account.user.username); setPublicName(edit ? auth.account.profile?.publicName || auth.account.user.username : auth.account.user.username)
     setDescription(edit ? auth.account.profile?.description || '' : ''); setCountry(edit ? auth.account.profile?.country || '' : ''); setLocationId(''); setLocationChanged(false); setAvatar(null); setCover(null)
     uploaded.current = new WeakMap()

@@ -14,8 +14,6 @@ import ru.MyCollection.App.dto.ProfileDto;
 import ru.MyCollection.App.repository.UploadedFileRepository;
 import ru.MyCollection.App.repository.LocationRepository;
 import java.security.Principal;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,7 +34,7 @@ public class RegistrationController {
 
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/profile")
-    public ResponseEntity<Map<String, Object>> createProfile(
+    public ResponseEntity<ProfileDto> createProfile(
             @Valid @RequestBody CreateProfileDto profileToCreate,
             Principal principal
     ) {
@@ -66,21 +64,6 @@ public class RegistrationController {
                 null, user, profileToCreate.getPublicName(), cover, avatar, location,
                 null, profileToCreate.getDescription(), null, null
         ));
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("id", profile.getId());
-        response.put("ownerId", user.getId());
-        response.put("publicName", profile.getPublicName());
-        response.put("avatarFileId", avatar == null ? null : avatar.getId());
-        response.put("coverFileId", cover == null ? null : cover.getId());
-        response.put("avatarFilename", avatar == null ? null : avatar.getUri());
-        response.put("coverFilename", cover == null ? null : cover.getUri());
-        response.put("locationId", location == null ? null : location.getId());
-        response.put("country", location == null ? null : location.getCountry().getName());
-        response.put("city", location == null ? null : location.getCity().getName());
-        response.put("description", profile.getDescription());
-        response.put("reputation", profile.getReputation());
-        response.put("updateAt", profile.getUpdateAt());
-        response.put("isDeleted", profile.getIsDeleted());
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(profile);
     }
 }

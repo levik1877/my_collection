@@ -1,5 +1,9 @@
 package ru.MyCollection.App.service;
 
+import ru.MyCollection.App.dto.*;
+import ru.MyCollection.App.model.UserEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -45,102 +49,9 @@ public class ItemService {
         return toDto(getItem(id));
     }
 
-    @Transactional
-    public ItemDto createItem(ItemDto itemToCreate) {
-        var owner = userService.findById(itemToCreate.getOwner().getId())
-                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
-                .orElseThrow(() -> new EntityNotFoundException("User not found"));
-        var collection = collectionService.findById(itemToCreate.getCollection().getId())
-                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
-                .orElseThrow(() -> new EntityNotFoundException("Collection not found"));
-        if (!collection.getOwner().getId().equals(owner.getId())) {
-            throw new IllegalArgumentException("Item and collection must have the same owner");
-        }
-        var tags = itemToCreate.getTags() == null ? new ArrayList<TagEntity>() :
-                itemToCreate.getTags().stream().map(value -> {
-                    if (value == null || value.getId() == null) {
-                        throw new IllegalArgumentException("Invalid tags ID");
-                    }
-                    return tagService.findById(value.getId())
-                            .filter(entity -> !Boolean.TRUE.equals(entity.getIsDeleted()))
-                            .orElseThrow(() -> new IllegalArgumentException("Unknown or deleted tags"));
-                }).distinct().collect(Collectors.toCollection(ArrayList::new));
-        var images = itemToCreate.getImages() == null ? new ArrayList<UploadedFileEntity>() :
-                itemToCreate.getImages().stream().map(value -> {
-                    if (value == null || value.getId() == null) {
-                        throw new IllegalArgumentException("Invalid images ID");
-                    }
-                    return uploadedFileService.findById(value.getId())
-                            .filter(entity -> !Boolean.TRUE.equals(entity.getIsDeleted()) &&
-                                    entity.getType().getCategory() == FileCategory.IMAGE)
-                            .orElseThrow(() -> new IllegalArgumentException("Unknown or deleted images"));
-                }).distinct().collect(Collectors.toCollection(ArrayList::new));
 
-        var entityToSave = new ItemEntity(
-                null,
-                collection,
-                owner,
-                itemToCreate.getName(),
-                itemToCreate.getDescription(),
-                itemToCreate.getVisibility() == null ? VisibilityStatus.PUBLIC : itemToCreate.getVisibility(),
-                itemToCreate.getStatus() == null ? ItemStatus.PENDING : itemToCreate.getStatus(),
-                OffsetDateTime.now(),
-                null,
-                tags,
-                images,
-                false
-        );
-        return toDto(repository.save(entityToSave));
-    }
 
-    @Transactional
-    public ItemDto updateItemById(Long id, ItemDto itemToUpdate) {
-        var itemEntity = getItem(id);
-        var owner = userService.findById(itemToUpdate.getOwner().getId())
-                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
-                .orElseThrow(() -> new EntityNotFoundException("User not found"));
-        var collection = collectionService.findById(itemToUpdate.getCollection().getId())
-                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
-                .orElseThrow(() -> new EntityNotFoundException("Collection not found"));
-        if (!collection.getOwner().getId().equals(owner.getId())) {
-            throw new IllegalArgumentException("Item and collection must have the same owner");
-        }
-        var tags = itemToUpdate.getTags() == null ? itemEntity.getTags() :
-                itemToUpdate.getTags().stream().map(value -> {
-                    if (value == null || value.getId() == null) {
-                        throw new IllegalArgumentException("Invalid tags ID");
-                    }
-                    return tagService.findById(value.getId())
-                            .filter(entity -> !Boolean.TRUE.equals(entity.getIsDeleted()))
-                            .orElseThrow(() -> new IllegalArgumentException("Unknown or deleted tags"));
-                }).distinct().collect(Collectors.toCollection(ArrayList::new));
-        var images = itemToUpdate.getImages() == null ? itemEntity.getImages() :
-                itemToUpdate.getImages().stream().map(value -> {
-                    if (value == null || value.getId() == null) {
-                        throw new IllegalArgumentException("Invalid images ID");
-                    }
-                    return uploadedFileService.findById(value.getId())
-                            .filter(entity -> !Boolean.TRUE.equals(entity.getIsDeleted()) &&
-                                    entity.getType().getCategory() == FileCategory.IMAGE)
-                            .orElseThrow(() -> new IllegalArgumentException("Unknown or deleted images"));
-                }).distinct().collect(Collectors.toCollection(ArrayList::new));
 
-        var entityToSave = new ItemEntity(
-                itemEntity.getId(),
-                collection,
-                owner,
-                itemToUpdate.getName(),
-                itemToUpdate.getDescription(),
-                itemToUpdate.getVisibility() == null ? itemEntity.getVisibility() : itemToUpdate.getVisibility(),
-                itemToUpdate.getStatus() == null ? itemEntity.getStatus() : itemToUpdate.getStatus(),
-                itemEntity.getCreatedAt(),
-                OffsetDateTime.now(),
-                tags,
-                images,
-                itemToUpdate.getIsDeleted() == null ? itemEntity.getIsDeleted() : itemToUpdate.getIsDeleted()
-        );
-        return toDto(repository.save(entityToSave));
-    }
 
     @Transactional
     public ItemDto deleteItemById(Long id) {
@@ -180,8 +91,176 @@ public class ItemService {
                 entity.getUpdatedAt(),
                 entity.getTags() == null ? List.of() : new ArrayList<>(entity.getTags()),
                 entity.getImages() == null ? List.of() : new ArrayList<>(entity.getImages()),
+                entity.getLikeCount(),
                 entity.getIsDeleted()
         );
     }
-}
 
+    @Transactional(readOnly = true)
+    public List<CatalogResponseDto> findCollectionItems(Long collectionId, String username) {
+        var viewer = username == null ? null : userService.getActiveUser(username);
+        var collection = collectionService.getActiveCollection(collectionId);
+        if (!collectionService.canRead(collection, viewer)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Collection not found");
+        }
+        return findAllItems().stream()
+                .filter(value -> value.getCollectionId().getId().equals(collectionId))
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .filter(value -> !Boolean.TRUE.equals(value.getUser().getIsDeleted()))
+                .filter(value -> viewer != null && value.getUser().getId().equals(viewer.getId()) ||
+                        value.getVisibility() == VisibilityStatus.PUBLIC && value.getStatus() == ItemStatus.APPROVED)
+                .map(this::toResponseDto).toList();
+    }
+
+    public CatalogResponseDto createItem(String username, ItemRequestDto request) {
+        var owner = userService.getActiveUser(username);
+        if (request.getName() == null || request.getName().isBlank() || request.getCollectionId() == null) {
+            throw new IllegalArgumentException("Name and collectionId are required");
+        }
+        var collection = collectionService.findById(request.getCollectionId())
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Collection not found"));
+        if (!collection.getOwner().getId().equals(owner.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Collection belongs to another user");
+        }
+        var images = new ArrayList<UploadedFileEntity>();
+        if (request.getImageIds() != null) {
+            for (var imageId : request.getImageIds()) {
+                images.add(uploadedFileService.getImageForOwner(imageId, owner.getId()));
+            }
+        }
+        var itemToCreate = new ItemDto(
+                null, collection, owner, request.getName(), request.getDescription(),
+                request.getVisibility(), request.getStatus(), null, null,
+                tagService.getActiveTags(request.getTagIds()), images, 0L, false
+        );
+        var entityToSave = new ItemEntity(
+                itemToCreate.getId(),
+                itemToCreate.getCollectionId(),
+                itemToCreate.getUser(),
+                itemToCreate.getName(),
+                itemToCreate.getDescription(),
+                itemToCreate.getVisibility() == null ? VisibilityStatus.PUBLIC : itemToCreate.getVisibility(),
+                itemToCreate.getStatus() == null ? ItemStatus.PENDING : itemToCreate.getStatus(),
+                OffsetDateTime.now(),
+                null,
+                itemToCreate.getTags(),
+                itemToCreate.getImages(),
+                itemToCreate.getLikeCount(),
+                itemToCreate.getIsDeleted()
+        );
+        return toResponseDto(toDto(repository.save(entityToSave)));
+    }
+
+    public CatalogResponseDto updateItem(Long id, String username, ItemRequestDto request) {
+        repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not found"));
+        var owner = userService.getActiveUser(username);
+        var item = findById(id)
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"));
+        if (!item.getUser().getId().equals(owner.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the owner can edit this item");
+        }
+        var collectionId = request.getCollectionId() == null ? item.getCollectionId().getId() : request.getCollectionId();
+        var collection = collectionService.findById(collectionId)
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Collection not found"));
+        if (!collection.getOwner().getId().equals(owner.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Collection belongs to another user");
+        }
+        var images = item.getImages();
+        if (request.getImageIds() != null) {
+            images = new ArrayList<>();
+            for (var imageId : request.getImageIds()) {
+                images.add(uploadedFileService.getImageForOwner(imageId, owner.getId()));
+            }
+        }
+        var itemToUpdate = new ItemDto(
+                item.getId(), collection, owner,
+                request.getName() == null ? item.getName() : request.getName(),
+                request.getDescription() == null ? item.getDescription() : request.getDescription(),
+                request.getVisibility() == null ? item.getVisibility() : request.getVisibility(),
+                request.getStatus() == null ? item.getStatus() : request.getStatus(),
+                item.getCreatedAt(), item.getUpdatedAt(),
+                request.getTagIds() == null ? item.getTags() : tagService.getActiveTags(request.getTagIds()),
+                images, item.getLikeCount(), item.getIsDeleted()
+        );
+        var entityToSave = new ItemEntity(
+                itemToUpdate.getId(),
+                itemToUpdate.getCollectionId(),
+                itemToUpdate.getUser(),
+                itemToUpdate.getName(),
+                itemToUpdate.getDescription(),
+                itemToUpdate.getVisibility() == null ? VisibilityStatus.PUBLIC : itemToUpdate.getVisibility(),
+                itemToUpdate.getStatus() == null ? ItemStatus.PENDING : itemToUpdate.getStatus(),
+                itemToUpdate.getCreatedAt(),
+                OffsetDateTime.now(),
+                itemToUpdate.getTags(),
+                itemToUpdate.getImages(),
+                itemToUpdate.getLikeCount(),
+                itemToUpdate.getIsDeleted()
+        );
+        return toResponseDto(toDto(repository.save(entityToSave)));
+    }
+
+    public void deleteItem(Long id, String username) {
+        var owner = userService.getActiveUser(username);
+        var item = findById(id)
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"));
+        if (!item.getUser().getId().equals(owner.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the owner can delete this item");
+        }
+        deleteItemById(id);
+    }
+
+    private CatalogResponseDto toResponseDto(ItemDto item) {
+        return new CatalogResponseDto(
+                item.getId(), item.getUser().getId(), item.getCollectionId().getId(),
+                item.getName(), item.getDescription(), item.getVisibility().name(), item.getStatus().name(),
+                null, null,
+                item.getTags().stream().filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                        .map(value -> new TagDto(value.getId(), value.getName(), false)).toList(),
+                item.getImages().stream().filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                        .map(value -> new CatalogResponseDto.ImageDto(value.getId(), value.getUri())).toList(),
+                item.getLikeCount()
+        );
+    }
+    @Transactional
+    public LikeCountDto addLike(Long id, String username) {
+        var viewer = userService.getActiveUser(username);
+        var entity = repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not found"));
+        var collection = collectionService.getActiveCollection(entity.getCollectionId().getId());
+        if (Boolean.TRUE.equals(entity.getIsDeleted()) || Boolean.TRUE.equals(entity.getUser().getIsDeleted()) ||
+                !collectionService.canRead(collection, viewer) ||
+                !(entity.getUser().getId().equals(viewer.getId()) ||
+                        entity.getVisibility() == VisibilityStatus.PUBLIC && entity.getStatus() == ItemStatus.APPROVED)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found");
+        }
+        var count = entity.getLikeCount() == null ? 0L : entity.getLikeCount();
+        entity.setLikeCount(Math.addExact(count, 1L));
+        repository.save(entity);
+        return new LikeCountDto(entity.getId(), entity.getLikeCount());
+    }
+
+    @Transactional
+    public LikeCountDto removeLike(Long id, String username) {
+        var viewer = userService.getActiveUser(username);
+        var entity = repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not found"));
+        var collection = collectionService.getActiveCollection(entity.getCollectionId().getId());
+        if (Boolean.TRUE.equals(entity.getIsDeleted()) || Boolean.TRUE.equals(entity.getUser().getIsDeleted()) ||
+                !collectionService.canRead(collection, viewer) ||
+                !(entity.getUser().getId().equals(viewer.getId()) ||
+                        entity.getVisibility() == VisibilityStatus.PUBLIC && entity.getStatus() == ItemStatus.APPROVED)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found");
+        }
+        var count = entity.getLikeCount() == null ? 0L : entity.getLikeCount();
+        entity.setLikeCount(Math.max(0L, count - 1L));
+        repository.save(entity);
+        return new LikeCountDto(entity.getId(), entity.getLikeCount());
+    }
+
+}

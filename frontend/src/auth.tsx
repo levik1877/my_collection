@@ -48,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = generation.current
     try {
       const profile = await (edit ? api.updateProfile(token, input) : api.createProfile(token, input))
-      if (current === generation.current) setAccount(value => value ? { ...value, profile } : value)
+      if (current === generation.current) setAccount(value => value ? { ...value, user: { ...value.user, id: profile.ownerId }, profile } : value)
     } catch (err) { if (err instanceof ApiError && err.status === 401) logout(); throw err }
   }
   return <Context.Provider value={{ token, account, loading, error, login, logout, reload: () => setAttempt(x => x + 1), createProfile }}>{children}</Context.Provider>

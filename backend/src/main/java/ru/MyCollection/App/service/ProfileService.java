@@ -9,7 +9,6 @@ import ru.MyCollection.App.dto.ProfileDto;
 import ru.MyCollection.App.model.ProfileEntity;
 import ru.MyCollection.App.repository.ProfileRepository;
 
-import ru.MyCollection.App.dto.ProfileResponseDto;
 import ru.MyCollection.App.dto.UpdateProfileDto;
 import ru.MyCollection.App.model.entityEnums.FileCategory;
 import org.springframework.http.HttpStatus;
@@ -124,7 +123,7 @@ public class ProfileService {
     }
 
     @Transactional
-    public ProfileResponseDto updateMyProfile(String username, UpdateProfileDto profileToUpdate) {
+    public ProfileDto updateMyProfile(String username, UpdateProfileDto profileToUpdate) {
         var user = userService.findByUsername(username)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
@@ -159,14 +158,7 @@ public class ProfileService {
                 profileEntity.getIsDeleted()
         ));
 
-        return new ProfileResponseDto(
-                profile.getId(), user.getId(), profile.getPublicName(), profile.getDescription(),
-                profile.getReputation(), avatar == null ? null : avatar.getId(),
-                cover == null ? null : cover.getId(), avatar == null ? null : avatar.getUri(),
-                cover == null ? null : cover.getUri(), location == null ? null : location.getId(),
-                location == null ? null : location.getCountry().getName(),
-                location == null ? null : location.getCity().getName()
-        );
+        return profile;
     }
 
     private ProfileEntity getProfile(Long id) {

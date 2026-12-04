@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
-import ru.MyCollection.App.dto.ProfileResponseDto;
+import ru.MyCollection.App.dto.ProfileDto;
 import ru.MyCollection.App.dto.UpdateProfileDto;
 import ru.MyCollection.App.service.ProfileService;
 
@@ -24,13 +24,13 @@ public class ProfileController {
 
     @PreAuthorize("isAuthenticated()")
     @PatchMapping("/me")
-    public ResponseEntity<ProfileResponseDto> updateProfile(
+    public ResponseEntity<ProfileDto> updateProfile(
             @Valid @RequestBody UpdateProfileDto profileToUpdate,
             Principal principal
     ) {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        return ResponseEntity.ok(profileService.updateMyProfile(principal.getName(), profileToUpdate));
+        return ResponseEntity.status(HttpStatus.OK).body(profileService.updateMyProfile(principal.getName(), profileToUpdate));
     }
 }
