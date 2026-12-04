@@ -33,9 +33,11 @@ public class SecurityConfig {
         httpSecurity
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(httpSecurityCorsConfigurer ->
-                        httpSecurityCorsConfigurer.configurationSource(request ->
-                                new CorsConfiguration().applyPermitDefaultValues()
-                        )
+                        httpSecurityCorsConfigurer.configurationSource(request -> {
+                            var cors = new CorsConfiguration().applyPermitDefaultValues();
+                            cors.setAllowedMethods(java.util.List.of("GET", "HEAD", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
+                            return cors;
+                        })
                 )
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
@@ -44,7 +46,7 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/secured", "/info", "/user/me", "/registration/create_profile").authenticated()
+                        .requestMatchers("/secured", "/info", "/user/me", "/users/me", "/registration/profile", "/media").authenticated()
                         .requestMatchers("/admin").hasRole("ADMIN")
                         .anyRequest().permitAll()
                 )

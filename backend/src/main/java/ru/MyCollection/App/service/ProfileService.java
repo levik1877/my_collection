@@ -8,9 +8,11 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.MyCollection.App.dto.ProfileDto;
 import ru.MyCollection.App.model.ProfileEntity;
 import ru.MyCollection.App.repository.ProfileRepository;
-import ru.MyCollection.App.repository.UserRepository;
-import ru.MyCollection.App.repository.UploadedFileRepository;
-import ru.MyCollection.App.repository.LocationRepository;
+
+import ru.MyCollection.App.dto.UpdateProfileDto;
+import ru.MyCollection.App.model.entityEnums.FileCategory;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -20,9 +22,9 @@ import java.util.List;
 @AllArgsConstructor
 public class ProfileService {
     private final ProfileRepository repository;
-    private final UserRepository userRepository;
-    private final UploadedFileRepository uploadedFileRepository;
-    private final LocationRepository locationRepository;
+    private final UserService userService;
+    private final UploadedFileService uploadedFileService;
+    private final LocationService locationService;
 
     @Transactional(readOnly = true)
     public List<ProfileDto> findAllProfiles() {
@@ -38,20 +40,25 @@ public class ProfileService {
     public ProfileDto createProfile(ProfileDto profileToCreate) {
         var entityToSave = new ProfileEntity(
                 null,
-                userRepository.findById(profileToCreate.getUserId())
+                userService.findById(profileToCreate.getOwner().getId())
                         .orElseThrow(() -> new EntityNotFoundException(
-                                "Not found user by id = " + profileToCreate.getUserId()
+                                "Not found user by id = " + profileToCreate.getOwner()
                         )),
                 profileToCreate.getPublicName(),
-                profileToCreate.getAvatarFileId() == null ? null :
-                        uploadedFileRepository.findById(profileToCreate.getAvatarFileId())
+                profileToCreate.getAvatarFile() == null ? null :
+                        uploadedFileService.findById(profileToCreate.getAvatarFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
-                                        "Not found file by id = " + profileToCreate.getAvatarFileId()
+                                        "Not found file by id = " + profileToCreate.getAvatarFile()
                                 )),
-                profileToCreate.getLocationId() == null ? null :
-                        locationRepository.findById(profileToCreate.getLocationId())
+                profileToCreate.getCoverFile() == null ? null :
+                        uploadedFileService.findById(profileToCreate.getCoverFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
-                                        "Not found location by id = " + profileToCreate.getLocationId()
+                                        "Not found file by id = " + profileToCreate.getCoverFile()
+                                )),
+                profileToCreate.getLocation() == null ? null :
+                        locationService.findById(profileToCreate.getLocation().getId())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                        "Not found location by id = " + profileToCreate.getLocation()
                                 )),
                 0,
                 profileToCreate.getDescription(),
@@ -71,20 +78,25 @@ public class ProfileService {
 
         var profileToSave = new ProfileEntity(
                 profileEntity.getId(),
-                userRepository.findById(profileToUpdate.getUserId())
+                userService.findById(profileToUpdate.getOwner().getId())
                         .orElseThrow(() -> new EntityNotFoundException(
-                                "Not found user by id = " + profileToUpdate.getUserId()
+                                "Not found user by id = " + profileToUpdate.getOwner()
                         )),
                 profileToUpdate.getPublicName(),
-                profileToUpdate.getAvatarFileId() == null ? null :
-                        uploadedFileRepository.findById(profileToUpdate.getAvatarFileId())
+                profileToUpdate.getAvatarFile() == null ? null :
+                        uploadedFileService.findById(profileToUpdate.getAvatarFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
-                                        "Not found file by id = " + profileToUpdate.getAvatarFileId()
+                                        "Not found file by id = " + profileToUpdate.getAvatarFile()
                                 )),
-                profileToUpdate.getLocationId() == null ? null :
-                        locationRepository.findById(profileToUpdate.getLocationId())
+                profileToUpdate.getCoverFile() == null ? null :
+                        uploadedFileService.findById(profileToUpdate.getCoverFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
-                                        "Not found location by id = " + profileToUpdate.getLocationId()
+                                        "Not found file by id = " + profileToUpdate.getCoverFile()
+                                )),
+                profileToUpdate.getLocation() == null ? null :
+                        locationService.findById(profileToUpdate.getLocation().getId())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                        "Not found location by id = " + profileToUpdate.getLocation()
                                 )),
                 profileToUpdate.getReputation(),
                 profileToUpdate.getDescription(),
@@ -110,6 +122,45 @@ public class ProfileService {
         return toDto(profileEntity);
     }
 
+    @Transactional
+    public ProfileDto updateMyProfile(String username, UpdateProfileDto profileToUpdate) {
+        var user = userService.findByUsername(username)
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        var profileEntity = repository.findFirstByOwnerIdAndIsDeletedFalseOrderByIdDesc(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found"));
+        var avatar = profileToUpdate.getAvatarFileId() == null ? profileEntity.getAvatarFile() :
+                uploadedFileService.findById(profileToUpdate.getAvatarFileId())
+                        .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
+                                value.getUploader().getId().equals(user.getId()) &&
+                                value.getType().getCategory() == FileCategory.IMAGE)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid avatar file"));
+        var cover = profileToUpdate.getCoverFileId() == null ? profileEntity.getCoverFile() :
+                uploadedFileService.findById(profileToUpdate.getCoverFileId())
+                        .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
+                                value.getUploader().getId().equals(user.getId()) &&
+                                value.getType().getCategory() == FileCategory.IMAGE)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid cover file"));
+        var location = profileToUpdate.getLocationId() == null ? profileEntity.getLocation() :
+                locationService.findById(profileToUpdate.getLocationId())
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid location"));
+
+        var profile = updateProfileById(profileEntity.getId(), new ProfileDto(
+                profileEntity.getId(),
+                user,
+                profileToUpdate.getPublicName() == null ? profileEntity.getPublicName() : profileToUpdate.getPublicName(),
+                cover,
+                avatar,
+                location,
+                profileEntity.getReputation(),
+                profileToUpdate.getDescription() == null ? profileEntity.getDescription() : profileToUpdate.getDescription(),
+                LocalDate.now(),
+                profileEntity.getIsDeleted()
+        ));
+
+        return profile;
+    }
+
     private ProfileEntity getProfile(Long id) {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");
@@ -123,10 +174,11 @@ public class ProfileService {
     private ProfileDto toDto(ProfileEntity profile) {
         return new ProfileDto(
                 profile.getId(),
-                profile.getOwner().getId(),
+                profile.getOwner(),
                 profile.getPublicName(),
-                profile.getAvatarFile() == null ? null : profile.getAvatarFile().getId(),
-                profile.getLocation() == null ? null : profile.getLocation().getId(),
+                profile.getCoverFile(),
+                profile.getAvatarFile(),
+                profile.getLocation() == null ? null : profile.getLocation(),
                 profile.getReputation(),
                 profile.getDescription(),
                 profile.getUpdateAt(),

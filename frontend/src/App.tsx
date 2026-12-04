@@ -1,3 +1,4 @@
+import { CollectionsPage, CollectionDetail, ItemDetail } from './CollectionPages'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Bookmark, BookOpen, Camera, ChevronDown, CircleHelp, Coins, Compass, Disc3, Flame, Gavel, Home, Layers3, Menu, MessageCircle, Palette, Plus, Search, Stamp, Tag, UserRound } from 'lucide-react'
@@ -5,6 +6,7 @@ import { useAuth } from './auth'
 import { categories, posts, collections, type Post } from './data'
 import { CollectibleArt } from './CollectibleArt'
 import { AuthPage, ProfilePage } from './AccountPages'
+import { ProfileSetupPage } from './ProfileSetupPage'
 
 const categoryIcons = [Coins, Stamp, Disc3, BookOpen, Camera, Palette]
 export function Brand() { return <Link className="brand" to="/" aria-label="MyCollection — на главную"><span className="brand-mark"><Layers3 size={23}/></span><span>My<span className="brand-light">Collection</span></span></Link> }
@@ -13,7 +15,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
   const [params] = useSearchParams()
   const [query, setQuery] = useState(params.get('q') || '')
   const navigate = useNavigate()
-  const showMenu = !['/login', '/register'].includes(useLocation().pathname)
+  const showMenu = !['/login', '/register', '/register/profile', '/profile/edit'].includes(useLocation().pathname)
   useEffect(() => setQuery(params.get('q') || ''), [params])
   return <header className="header"><div className="header-inner">{showMenu && <button className="icon-button mobile-menu" aria-label="Открыть меню" onClick={onMenu}><Menu/></button>}<Brand/><form className="global-search" role="search" onSubmit={e => { e.preventDefault(); navigate(query.trim() ? `/?q=${encodeURIComponent(query.trim())}` : '/') }}><Search size={19}/><input type="search" aria-label="Поиск по коллекциям и обсуждениям" placeholder="Поиск в MyCollection" value={query} onChange={e => setQuery(e.target.value)}/></form><div className="header-actions">{token ? <Link className="button primary profile-link" to="/profile"><UserRound size={18}/>Профиль</Link> : <><Link className="button subtle" to="/login">Войти</Link><Link className="button primary" to="/register">Регистрация</Link></>}</div></div></header>
 }
@@ -108,6 +110,6 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   const location = useLocation()
   useEffect(() => { if (!location.hash) window.scrollTo(0, 0) }, [location.pathname])
-  const isAuth = ['/login', '/register'].includes(location.pathname)
-  return <><a className="skip-link" href="#main-content">Перейти к содержимому</a><Header onMenu={() => setMenu(!menu)}/>{!isAuth && <Sidebar open={menu} close={() => setMenu(false)}/>}<div className={isAuth ? 'auth-shell' : 'app-shell'}><Routes><Route path="/" element={<Feed key="feed"/>}/><Route path="/collections" element={<Feed key="collections" mode="collections"/>}/><Route path="/questions" element={<Feed key="questions" mode="questions"/>}/><Route path="/login" element={<AuthPage key="login"/>}/><Route path="/register" element={<AuthPage key="register" register/>}/><Route path="/profile" element={<ProfilePage/>}/><Route path="/post/:id" element={<PostDetail/>}/><Route path="/market" element={<ComingSoon kind="market"/>}/><Route path="/auctions" element={<ComingSoon kind="auctions"/>}/><Route path="/publish" element={<ComingSoon kind="publish"/>}/><Route path="/about" element={<About/>}/><Route path="/home" element={<Navigate to="/" replace/>}/><Route path="*" element={<NotFound/>}/></Routes></div></>
+  const isAuth = ['/login', '/register', '/register/profile', '/profile/edit'].includes(location.pathname)
+  return <><a className="skip-link" href="#main-content">Перейти к содержимому</a><Header onMenu={() => setMenu(!menu)}/>{!isAuth && <Sidebar open={menu} close={() => setMenu(false)}/>}<div className={isAuth ? 'auth-shell' : 'app-shell'}><Routes><Route path="/" element={<Feed key="feed"/>}/><Route path="/collections" element={<CollectionsPage/>}/><Route path="/collections/:id" element={<CollectionDetail/>}/><Route path="/collections/:collectionId/items/:itemId" element={<ItemDetail/>}/><Route path="/questions" element={<Feed key="questions" mode="questions"/>}/><Route path="/login" element={<AuthPage key="login"/>}/><Route path="/register" element={<AuthPage key="register" register/>}/><Route path="/register/profile" element={<ProfileSetupPage/>}/><Route path="/profile/edit" element={<ProfileSetupPage key="edit-profile" edit/>}/><Route path="/profile" element={<ProfilePage/>}/><Route path="/post/:id" element={<PostDetail/>}/><Route path="/market" element={<ComingSoon kind="market"/>}/><Route path="/auctions" element={<ComingSoon kind="auctions"/>}/><Route path="/publish" element={<ComingSoon kind="publish"/>}/><Route path="/about" element={<About/>}/><Route path="/home" element={<Navigate to="/" replace/>}/><Route path="*" element={<NotFound/>}/></Routes></div></>
 }

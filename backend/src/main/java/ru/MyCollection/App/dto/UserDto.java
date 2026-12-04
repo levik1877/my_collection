@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.ToString;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.NoArgsConstructor;
 import ru.MyCollection.App.exception.ValidationErrorMessage;
 import ru.MyCollection.App.model.RoleEntity;
@@ -25,6 +27,10 @@ public class UserDto {
     @NotBlank(message = ValidationErrorMessage.EMPTY)
     @Size(min = 3, max = 50, message = ValidationErrorMessage.OUT_OF_MIN_OR_MAX_SIZE)
     String username;
+
+    @JsonIgnore
+    @ToString.Exclude
+    String passwordHash;
 
     @NotBlank(message = ValidationErrorMessage.EMPTY)
     @Email(message = ValidationErrorMessage.BAD_EMAIL)

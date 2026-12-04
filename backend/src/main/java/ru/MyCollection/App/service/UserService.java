@@ -1,5 +1,10 @@
 package ru.MyCollection.App.service;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.Set;
+import java.util.ArrayList;
+import ru.MyCollection.App.model.entityEnums.FileCategory;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,6 +25,16 @@ import java.util.List;
 public class UserService {
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<UserEntity> findById(Long id) {
+        return repository.findById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<UserEntity> findByUsername(String username) {
+        return repository.findByUsername(username);
+    }
 
     @Transactional(readOnly = true)
     public List<UserDto> findAllUsers() {
@@ -128,6 +143,7 @@ public class UserService {
                 userEntity.getId(),
                 userEntity.getRoles(),
                 userEntity.getUsername(),
+                userEntity.getPasswordHash(),
                 userEntity.getEmail(),
                 userEntity.getEmailVerifiedAt(),
                 userEntity.getCreatedAt(),
@@ -135,5 +151,14 @@ public class UserService {
                 userEntity.getLastLoginAt(),
                 userEntity.getIsDeleted()
         );
+    }
+    @Transactional(readOnly = true)
+    public UserEntity getActiveUser(String username) {
+        if (username == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return repository.findByUsername(username)
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 }

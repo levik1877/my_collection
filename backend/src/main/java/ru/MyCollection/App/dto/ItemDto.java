@@ -8,6 +8,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import ru.MyCollection.App.model.CollectionEntity;
 import ru.MyCollection.App.model.UserEntity;
+import ru.MyCollection.App.model.TagEntity;
+import ru.MyCollection.App.model.UploadedFileEntity;
+import java.util.Collection;
 
 import java.time.OffsetDateTime;
 import ru.MyCollection.App.model.entityEnums.ItemStatus;
@@ -22,7 +25,7 @@ public class ItemDto {
     @NotNull
     CollectionEntity collectionId;
     @NotNull
-    UserEntity ownerUserId;
+    UserEntity user;
     @NotBlank
     @Size(max = 255)
     String name;
@@ -33,5 +36,8 @@ public class ItemDto {
     ItemStatus status;
     OffsetDateTime createdAt;
     OffsetDateTime updatedAt;
+    Collection<@NotNull TagEntity> tags;
+    Collection<@NotNull UploadedFileEntity> images;
+    Long likeCount;
     Boolean isDeleted;
 }

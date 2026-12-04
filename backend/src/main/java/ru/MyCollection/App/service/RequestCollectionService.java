@@ -1,0 +1,134 @@
+package ru.MyCollection.App.service;
+
+import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import ru.MyCollection.App.dto.RequestCollectionDto;
+import ru.MyCollection.App.model.*;
+import ru.MyCollection.App.model.entityEnums.RequestStatus;
+import ru.MyCollection.App.repository.RequestCollectionRepository;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@Transactional
+@AllArgsConstructor
+public class RequestCollectionService {
+    private final RequestCollectionRepository repository;
+    private final SalesCollectionService salesCollectionService;
+    private final UserService userService;
+
+    @Transactional(readOnly = true)
+    public Optional<RequestCollectionEntity> findById(Long id) {
+        return repository.findById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RequestCollectionDto> findAll(String username) {
+        var user = userService.getActiveUser(username);
+        return repository.findAll().stream()
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .filter(value -> isStaff(user) || value.getSalesCollection().getCollection().getOwner().getId().equals(user.getId()))
+                .map(this::toDto).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public RequestCollectionDto getById(Long id, String username) {
+        var entity = getEntity(id);
+        var user = userService.getActiveUser(username);
+        if (!isStaff(user) && !entity.getSalesCollection().getCollection().getOwner().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return toDto(entity);
+    }
+
+    public RequestCollectionDto create(RequestCollectionDto request, String username) {
+        var user = userService.getActiveUser(username);
+        if (request.getSalesCollection() == null || request.getSalesCollection().getId() == null) {
+            throw new IllegalArgumentException("SalesCollection ID is required");
+        }
+        var linked = salesCollectionService.findById(request.getSalesCollection().getId())
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "SalesCollection not found"));
+        if (!isStaff(user) && !linked.getCollection().getOwner().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        if (repository.existsBySalesCollectionId(linked.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Record already exists, including soft-deleted records");
+        }
+        var entityToSave = new RequestCollectionEntity(
+                null, linked,
+                RequestStatus.PENDING, null,
+                false
+        );
+        return toDto(repository.save(entityToSave));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    public RequestCollectionDto updateById(Long id, RequestCollectionDto request, String username) {
+        var entity = getEntity(id);
+        var user = userService.getActiveUser(username);
+        if (!isStaff(user) && !entity.getSalesCollection().getCollection().getOwner().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        if (request.getSalesCollection() == null || !entity.getSalesCollection().getId().equals(request.getSalesCollection().getId())) {
+            throw new IllegalArgumentException("Related salesCollection cannot be changed");
+        }
+        var status = request.getStatus() == null ? entity.getStatus() : request.getStatus();
+        var entityToSave = new RequestCollectionEntity(
+                entity.getId(), entity.getSalesCollection(),
+                status, status == RequestStatus.PENDING ? null : user,
+                entity.getIsDeleted()
+        );
+        return toDto(repository.save(entityToSave));
+    }
+
+    public RequestCollectionDto deleteById(Long id, String username) {
+        var entity = getEntity(id);
+        var user = userService.getActiveUser(username);
+        if (!isStaff(user) && !entity.getSalesCollection().getCollection().getOwner().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        entity.setIsDeleted(true);
+        return toDto(repository.save(entity));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    public RequestCollectionDto finalDeleteById(Long id) {
+        var entity = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var result = toDto(entity);
+        try {
+            repository.delete(entity);
+            repository.flush();
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Record is still referenced", exception);
+        }
+        return result;
+    }
+
+    private RequestCollectionEntity getEntity(Long id) {
+        return repository.findById(id)
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "RequestCollection not found"));
+    }
+
+    private boolean isStaff(UserEntity user) {
+        return user.getRoles() != null && user.getRoles().stream()
+                .anyMatch(role -> !Boolean.TRUE.equals(role.getIsDeleted()) &&
+                        ("ROLE_ADMIN".equals(role.getName()) || "ROLE_MODERATOR".equals(role.getName())));
+    }
+
+    private RequestCollectionDto toDto(RequestCollectionEntity entity) {
+        return new RequestCollectionDto(
+                entity.getId(), entity.getSalesCollection(),
+                entity.getStatus(), entity.getCheckerModerator(),
+                entity.getIsDeleted()
+        );
+    }
+}
+

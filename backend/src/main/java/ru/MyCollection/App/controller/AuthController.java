@@ -1,5 +1,6 @@
 package ru.MyCollection.App.controller;
 
+import org.springframework.http.HttpStatus;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -21,13 +22,13 @@ public class AuthController {
     public ResponseEntity<TokenResponseDto> authenticate(
             @Valid @RequestBody LoginRequestDto authRequest
     ) {
-        return ResponseEntity.ok(authService.authenticate(authRequest));
+        return ResponseEntity.status(HttpStatus.OK).body(authService.authenticate(authRequest));
     }
 
     @PostMapping("/registration")
     public ResponseEntity<UserDto> createNewUser(
             @Valid @RequestBody RegistrationUserDto registrationUserDto
     ) {
-        return ResponseEntity.ok(authService.createNewUser(registrationUserDto));
+        return ResponseEntity.status(HttpStatus.OK).body(authService.createNewUser(registrationUserDto));
     }
 }
