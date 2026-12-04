@@ -7,7 +7,7 @@ function persist(token: string | null) { try { token ? sessionStorage.setItem(st
 export function tokenExpiresAt(token: string): number | null {
   try { const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return typeof payload.exp === 'number' ? payload.exp * 1000 : null } catch { return null }
 }
-type Auth = { token: string | null; account: Account | null; loading: boolean; error: string; login: (username: string, password: string) => Promise<void>; logout: () => void; reload: () => void; createProfile: (profile: ProfileInput) => Promise<void> }
+type Auth = { token: string | null; account: Account | null; loading: boolean; error: string; login: (username: string, password: string) => Promise<void>; logout: () => void; reload: () => void; createProfile: (profile: ProfileInput, edit?: boolean) => Promise<void> }
 const Context = createContext<Auth | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState(storedToken)
@@ -43,11 +43,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (current !== generation.current) return
     persist(result.token); setAccount(null); setLoading(true); setError(''); setToken(result.token)
   }
-  async function createProfile(input: ProfileInput) {
+  async function createProfile(input: ProfileInput, edit = false) {
     if (!token || !account) throw new Error('Войдите в аккаунт, чтобы создать профиль.')
     const current = generation.current
     try {
-      const profile = await api.createProfile(token, input)
+      const profile = await (edit ? api.updateProfile(token, input) : api.createProfile(token, input))
       if (current === generation.current) setAccount(value => value ? { ...value, profile } : value)
     } catch (err) { if (err instanceof ApiError && err.status === 401) logout(); throw err }
   }

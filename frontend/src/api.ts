@@ -43,6 +43,7 @@ export const api = {
   register: (body: Registration) => request<User>('/registration', { method: 'POST', body }),
   me: (token: string, signal?: AbortSignal) => request<Account>('/user/me', { token, signal }),
   createProfile: (token: string, profile: ProfileInput) => request<Profile>('/registration/profile', { method: 'POST', token, body: profile }),
+  updateProfile: (token: string, profile: ProfileInput) => request<Profile>('/users/me', { method: 'PATCH', token, body: profile }),
   locations: (signal?: AbortSignal) => request<LocationOption[]>('/locations', { signal }),
   resolveLocation: (token: string, cityId: number) => request<LocationOption>('/locations', { method: 'POST', token, body: { cityId } }),
   uploadImage: (token: string, file: File) => {

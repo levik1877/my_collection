@@ -31,6 +31,11 @@ public class UploadedFileService {
     private final FileTypeRepository fileTypeRepository;
 
     @Transactional(readOnly = true)
+    public java.util.Optional<UploadedFileEntity> findById(Long id) {
+        return repository.findById(id);
+    }
+
+    @Transactional(readOnly = true)
     public List<UploadedFileDto> findAllUploadedFiles() {
         return repository.findAll().stream().map(this::toDto).toList();
     }

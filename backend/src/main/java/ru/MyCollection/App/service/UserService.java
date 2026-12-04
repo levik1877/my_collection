@@ -22,6 +22,16 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
+    public java.util.Optional<UserEntity> findById(Long id) {
+        return repository.findById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<UserEntity> findByUsername(String username) {
+        return repository.findByUsername(username);
+    }
+
+    @Transactional(readOnly = true)
     public List<UserDto> findAllUsers() {
         return repository.findAll().stream().map(this::toDto).toList();
     }

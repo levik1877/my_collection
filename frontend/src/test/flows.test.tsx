@@ -21,6 +21,29 @@ function mockApi(profileValue: typeof profile | null = profile) {
   })
 }
 describe('MyCollection account flow', () => {
+  it('prefills the editor and saves changes using PATCH without replacing unchanged media or location', async () => {
+    const mock = mockApi()
+    const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
+      if (url === '/api/users/me') return json({ ...profile, ...JSON.parse(String(options?.body)) })
+      return mock(url, options)
+    })
+    sessionStorage.setItem('mycollection.session', token)
+    vi.stubGlobal('fetch', fetchMock); const actor = userEvent.setup(); renderApp('/profile')
+    await screen.findByRole('heading', { name: 'Мой профиль' })
+    await actor.click(screen.getByRole('link', { name: 'Редактировать профиль' }))
+    await screen.findByDisplayValue('Коллекционер')
+    expect(screen.getByDisplayValue('Собираю монеты')).toBeTruthy()
+    await actor.clear(screen.getByLabelText('Отображаемое имя'))
+    await actor.type(screen.getByLabelText('Отображаемое имя'), 'Новый музей')
+    await actor.clear(screen.getByLabelText(/О себе/))
+    await actor.click(screen.getByRole('button', { name: 'Сохранить изменения' }))
+    await screen.findByRole('heading', { name: 'Новый музей' })
+    const call = fetchMock.mock.calls.find(value => value[0] === '/api/users/me')
+    expect(call?.[1]?.method).toBe('PATCH')
+    expect(call?.[1]?.headers).toMatchObject({ Authorization: `Bearer ${token}` })
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ publicName: 'Новый музей', description: '', locationId: null, avatarFileId: null, coverFileId: null })
+    expect(fetchMock.mock.calls.some(value => value[0] === '/api/registration/profile')).toBe(false)
+  })
   it('logs in using real endpoint contract, swaps header actions, loads profile and logs out', async () => {
     const fetchMock = mockApi(); vi.stubGlobal('fetch', fetchMock); const actor = userEvent.setup(); renderApp('/login')
     await actor.type(screen.getByLabelText('Логин'), 'collector'); await actor.type(screen.getByLabelText('Пароль', { exact: true }), 'password123')

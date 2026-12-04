@@ -80,6 +80,29 @@ class AccountFlowIntegrationTests {
     }
 
     @Test
+    void allowsCorsPatchAndUpdatesOnlyWithAuthentication() throws Exception {
+        String origin = "http://127.0.0.1:5173";
+        mvc.perform(options("/api/users/me").contextPath("/api")
+                .header("Origin", origin).header("Access-Control-Request-Method", "PATCH")
+                .header("Access-Control-Request-Headers", "authorization,content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Methods", org.hamcrest.Matchers.containsString("PATCH")));
+        mvc.perform(patch("/api/users/me").contextPath("/api").header("Origin", origin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"publicName\":\"Updated\"}"))
+                .andExpect(status().isUnauthorized());
+        String name = name(); register(name); String token = login(name);
+        mvc.perform(post("/api/registration/profile").contextPath("/api")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"publicName\":\"Original\"}")).andExpect(status().isCreated());
+        mvc.perform(patch("/api/users/me").contextPath("/api").header("Origin", origin)
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"publicName\":\"Updated\",\"description\":\"New description\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.publicName").value("Updated"));
+        mvc.perform(get("/api/user/me").contextPath("/api").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.profile.publicName").value("Updated"));
+    }
+
+    @Test
     void uploadsImagesCreatesLocatedProfileAndRestoresMediaFilenames() throws Exception {
         String name = name(); long userId = register(name); String token = login(name);
         var avatar = upload(token, "avatar.png", "png");
