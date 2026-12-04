@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
+import java.util.Collection;
 import ru.MyCollection.App.model.entityEnums.ItemStatus;
 import ru.MyCollection.App.model.entityEnums.VisibilityStatus;
 
@@ -47,7 +48,7 @@ public class ItemEntity {
     @Column(name = "name", length = 255, nullable = false)
     private String name;
 
-    @Column(name = "description")
+    @Column(name = "description", columnDefinition = "text")
     private String description;
 
     @Enumerated(EnumType.STRING)
@@ -65,6 +66,22 @@ public class ItemEntity {
 
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "items_tags",
+            joinColumns = @JoinColumn(name = "item_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id")
+    )
+    private Collection<TagEntity> tags;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "items_images",
+            joinColumns = @JoinColumn(name = "item_id"),
+            inverseJoinColumns = @JoinColumn(name = "file_id")
+    )
+    private Collection<UploadedFileEntity> images;
 
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")
