@@ -9,7 +9,6 @@ import ru.MyCollection.App.dto.RoleDto;
 import ru.MyCollection.App.model.RoleEntity;
 import ru.MyCollection.App.repository.RoleRepository;
 
-import javax.management.relation.Role;
 import java.util.List;
 
 @Service

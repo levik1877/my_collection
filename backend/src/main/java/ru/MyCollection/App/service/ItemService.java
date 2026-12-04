@@ -1,7 +1,6 @@
 package ru.MyCollection.App.service;
 
 import ru.MyCollection.App.dto.*;
-import ru.MyCollection.App.model.UserEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import jakarta.persistence.EntityNotFoundException;
@@ -11,18 +10,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.MyCollection.App.dto.ItemDto;
 import ru.MyCollection.App.model.ItemEntity;
-import ru.MyCollection.App.model.TagEntity;
 import ru.MyCollection.App.model.UploadedFileEntity;
 import ru.MyCollection.App.model.entityEnums.ItemStatus;
 import ru.MyCollection.App.model.entityEnums.VisibilityStatus;
-import ru.MyCollection.App.model.entityEnums.FileCategory;
 import ru.MyCollection.App.repository.ItemRepository;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional

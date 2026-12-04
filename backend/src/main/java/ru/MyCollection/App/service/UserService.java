@@ -2,9 +2,6 @@ package ru.MyCollection.App.service;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import java.util.Set;
-import java.util.ArrayList;
-import ru.MyCollection.App.model.entityEnums.FileCategory;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;

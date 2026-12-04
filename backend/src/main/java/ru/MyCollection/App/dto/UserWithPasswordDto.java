@@ -20,30 +20,32 @@ import java.util.Collection;
 public class UserWithPasswordDto {
     @Positive
     Long id;
-
     @NotNull(message = ValidationErrorMessage.NULL)
     Collection<@NotNull RoleEntity> roles;
-
     @NotBlank(message = ValidationErrorMessage.EMPTY)
-    @Size(min = 3, max = 50, message = ValidationErrorMessage.OUT_OF_MIN_OR_MAX_SIZE)
+    @Size(
+            min = 3,
+            max = 50,
+            message = ValidationErrorMessage.OUT_OF_MIN_OR_MAX_SIZE
+    )
     String username;
-
     @NotBlank(message = ValidationErrorMessage.EMPTY)
-    @Size(min = 8, max = 72, message = ValidationErrorMessage.OUT_OF_MIN_OR_MAX_SIZE)
+    @Size(
+            min = 8,
+            max = 72,
+            message = ValidationErrorMessage.OUT_OF_MIN_OR_MAX_SIZE
+    )
     String password;
-
     @NotBlank(message = ValidationErrorMessage.EMPTY)
     @Email(message = ValidationErrorMessage.BAD_EMAIL)
-    @Size(max = 255, message = ValidationErrorMessage.OUT_OF_MAX_SIZE)
+    @Size(
+            max = 255,
+            message = ValidationErrorMessage.OUT_OF_MAX_SIZE
+    )
     String email;
-
     LocalDate emailVerifiedAt;
-
     LocalDate createdAt;
-
     LocalDate updateAt;
-
     LocalDate lastLoginAt;
-
     Boolean isDeleted;
 }

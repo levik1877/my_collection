@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ru.MyCollection.App.dto.SalesItemDto;
 import ru.MyCollection.App.model.*;
-import ru.MyCollection.App.model.entityEnums.RequestStatus;
 import ru.MyCollection.App.repository.SalesItemRepository;
 import java.time.OffsetDateTime;
 import java.util.List;

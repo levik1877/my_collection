@@ -19,7 +19,17 @@ import java.time.LocalDate;
 public class ProfileDto {
     Long id;
     @NotNull
-    @JsonIgnoreProperties({"email", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted", "hibernateLazyInitializer", "handler"})
+    @JsonIgnoreProperties({
+            "email",
+            "roles",
+            "emailVerifiedAt",
+            "createdAt",
+            "updateAt",
+            "lastLoginAt",
+            "isDeleted",
+            "hibernateLazyInitializer",
+            "handler"
+    })
     UserEntity owner;
     @NotBlank
     @Size(max = 255)

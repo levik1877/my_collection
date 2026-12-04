@@ -31,6 +31,7 @@ public class ProfileController {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        return ResponseEntity.status(HttpStatus.OK).body(profileService.updateMyProfile(principal.getName(), profileToUpdate));
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(profileService.updateMyProfile(principal.getName(), profileToUpdate));
     }
 }

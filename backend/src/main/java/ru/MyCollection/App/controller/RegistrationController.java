@@ -1,6 +1,5 @@
 package ru.MyCollection.App.controller;
 
-
 import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -61,8 +60,16 @@ public class RegistrationController {
                 locations.findById(profileToCreate.getLocationId())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid location"));
         var profile = profileService.createProfile(new ProfileDto(
-                null, user, profileToCreate.getPublicName(), cover, avatar, location,
-                null, profileToCreate.getDescription(), null, null
+                null,
+                user,
+                profileToCreate.getPublicName(),
+                cover,
+                avatar,
+                location,
+                null,
+                profileToCreate.getDescription(),
+                null,
+                null
         ));
         return ResponseEntity.status(HttpStatus.CREATED).body(profile);
     }

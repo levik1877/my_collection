@@ -11,17 +11,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.MyCollection.App.dto.CollectionDto;
 import ru.MyCollection.App.model.CollectionEntity;
-import ru.MyCollection.App.model.TagEntity;
 import ru.MyCollection.App.model.entityEnums.CollectionStatus;
 import ru.MyCollection.App.model.entityEnums.VisibilityStatus;
-import ru.MyCollection.App.model.entityEnums.FileCategory;
 import ru.MyCollection.App.repository.CollectionRepository;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional

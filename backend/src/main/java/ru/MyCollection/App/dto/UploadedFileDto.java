@@ -15,7 +15,17 @@ import java.time.OffsetDateTime;
 @NoArgsConstructor
 public class UploadedFileDto {
     Long id;
-    @JsonIgnoreProperties({"email", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted", "hibernateLazyInitializer", "handler"})
+    @JsonIgnoreProperties({
+            "email",
+            "roles",
+            "emailVerifiedAt",
+            "createdAt",
+            "updateAt",
+            "lastLoginAt",
+            "isDeleted",
+            "hibernateLazyInitializer",
+            "handler"
+    })
     UserEntity uploader;
     String uri;
     @NotBlank

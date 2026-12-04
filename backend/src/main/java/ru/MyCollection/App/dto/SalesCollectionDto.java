@@ -15,7 +15,10 @@ public class SalesCollectionDto {
     CollectionEntity collection;
     @NotNull
     @DecimalMin("0.00")
-    @Digits(integer = 17, fraction = 2)
+    @Digits(
+            integer = 17,
+            fraction = 2
+    )
     BigDecimal price;
     OffsetDateTime createdAt;
     OffsetDateTime updatedAt;
