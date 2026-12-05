@@ -20,30 +20,25 @@ import java.util.Collection;
 @NoArgsConstructor
 public class UserDto {
     Long id;
-
     @NotNull(message = ValidationErrorMessage.NULL)
     Collection<@NotNull RoleEntity> roles;
-
     @NotBlank(message = ValidationErrorMessage.EMPTY)
-    @Size(min = 3, max = 50, message = ValidationErrorMessage.OUT_OF_MIN_OR_MAX_SIZE)
+    @Size(
+            min = 3,
+            max = 50,
+            message = ValidationErrorMessage.OUT_OF_MIN_OR_MAX_SIZE
+    )
     String username;
-
     @JsonIgnore
     @ToString.Exclude
     String passwordHash;
-
     @NotBlank(message = ValidationErrorMessage.EMPTY)
     @Email(message = ValidationErrorMessage.BAD_EMAIL)
     @Size(max = 255, message = ValidationErrorMessage.OUT_OF_MAX_SIZE)
     String email;
-
     LocalDate emailVerifiedAt;
-
     LocalDate createdAt;
-
     LocalDate updateAt;
-
     LocalDate lastLoginAt;
-
     Boolean isDeleted;
 }

@@ -25,24 +25,35 @@ public class RequestItemController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<RequestItemDto> getById(@PathVariable Long id, Principal principal) {
+    public ResponseEntity<RequestItemDto> getById(
+            @PathVariable Long id,
+            Principal principal
+    ) {
         return ResponseEntity.status(HttpStatus.OK).body(service.getById(id, principal.getName()));
     }
 
     @PostMapping
-    public ResponseEntity<RequestItemDto> create(@Valid @RequestBody RequestItemDto request, Principal principal) {
+    public ResponseEntity<RequestItemDto> create(
+            @Valid @RequestBody RequestItemDto request,
+            Principal principal
+    ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request, principal.getName()));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<RequestItemDto> update(
-            @PathVariable Long id, @Valid @RequestBody RequestItemDto request, Principal principal
+            @PathVariable Long id,
+            @Valid @RequestBody RequestItemDto request,
+            Principal principal
     ) {
         return ResponseEntity.status(HttpStatus.OK).body(service.updateById(id, request, principal.getName()));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<RequestItemDto> delete(@PathVariable Long id, Principal principal) {
+    public ResponseEntity<RequestItemDto> delete(
+            @PathVariable Long id,
+            Principal principal
+    ) {
         return ResponseEntity.status(HttpStatus.OK).body(service.deleteById(id, principal.getName()));
     }
 

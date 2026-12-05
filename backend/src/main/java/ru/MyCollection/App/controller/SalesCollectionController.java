@@ -25,24 +25,35 @@ public class SalesCollectionController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<SalesCollectionDto> getById(@PathVariable Long id, Principal principal) {
+    public ResponseEntity<SalesCollectionDto> getById(
+            @PathVariable Long id,
+            Principal principal
+    ) {
         return ResponseEntity.status(HttpStatus.OK).body(service.getById(id, principal.getName()));
     }
 
     @PostMapping
-    public ResponseEntity<SalesCollectionDto> create(@Valid @RequestBody SalesCollectionDto request, Principal principal) {
+    public ResponseEntity<SalesCollectionDto> create(
+            @Valid @RequestBody SalesCollectionDto request,
+            Principal principal
+    ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request, principal.getName()));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<SalesCollectionDto> update(
-            @PathVariable Long id, @Valid @RequestBody SalesCollectionDto request, Principal principal
+            @PathVariable Long id,
+            @Valid @RequestBody SalesCollectionDto request,
+            Principal principal
     ) {
         return ResponseEntity.status(HttpStatus.OK).body(service.updateById(id, request, principal.getName()));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<SalesCollectionDto> delete(@PathVariable Long id, Principal principal) {
+    public ResponseEntity<SalesCollectionDto> delete(
+            @PathVariable Long id,
+            Principal principal
+    ) {
         return ResponseEntity.status(HttpStatus.OK).body(service.deleteById(id, principal.getName()));
     }
 

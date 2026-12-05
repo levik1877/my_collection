@@ -32,7 +32,12 @@ public class LocationController {
         var country = city.getCountry();
         var location = locations.findFirstByCountryIdAndCityId(country.getId(), city.getId())
                 .orElseGet(() -> locations.save(new ru.MyCollection.App.model.LocationEntity(null, country, city)));
-        return ResponseEntity.status(HttpStatus.OK).body(new LocationOptionDto(location.getId(), country.getName(), city.getName()));
+
+        return ResponseEntity.status(HttpStatus.OK).body(new LocationOptionDto(
+                location.getId(),
+                country.getName(),
+                city.getName()
+        ));
     }
 
     @GetMapping("/locations")
@@ -41,8 +46,13 @@ public class LocationController {
         return ResponseEntity.status(HttpStatus.OK).body(cities.findAll().stream()
                 .filter(value -> !Boolean.TRUE.equals(value.getCountry().getIsDeleted()) &&
                         !Boolean.TRUE.equals(value.getIsDeleted()))
-                .map(value -> new LocationOptionDto(value.getId(), value.getCountry().getName(), value.getName()))
-                .sorted(Comparator.comparing(LocationOptionDto::getCountry).thenComparing(LocationOptionDto::getCity))
+                .map(value -> new LocationOptionDto(
+                        value.getId(),
+                        value.getCountry().getName(),
+                        value.getName()
+                ))
+                .sorted(Comparator.comparing(LocationOptionDto::getCountry)
+                .thenComparing(LocationOptionDto::getCity))
                 .toList());
     }
 }

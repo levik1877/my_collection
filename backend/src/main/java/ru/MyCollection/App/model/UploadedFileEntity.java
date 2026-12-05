@@ -31,7 +31,15 @@ public class UploadedFileEntity {
                     options = ForeignKeyOptions.CASCADE_UPDATE_RESTRICT_DELETE
             )
     )
-    @JsonIgnoreProperties({"email", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted"})
+    @JsonIgnoreProperties({
+            "email",
+            "roles",
+            "emailVerifiedAt",
+            "createdAt",
+            "updateAt",
+            "lastLoginAt",
+            "isDeleted"
+    })
     private UserEntity uploader;
 
     @Column(name = "uri", nullable = false)

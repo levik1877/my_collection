@@ -3,8 +3,10 @@ package ru.MyCollection.App.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
 import ru.MyCollection.App.model.ProfileEntity;
 
+import java.util.Optional;
+
 public interface ProfileRepository  extends JpaRepository<ProfileEntity, Long> {
     boolean existsByAvatarFileIdAndIsDeletedFalse(Long id);
     boolean existsByCoverFileIdAndIsDeletedFalse(Long id);
-    java.util.Optional<ProfileEntity> findFirstByOwnerIdAndIsDeletedFalseOrderByIdDesc(Long ownerId);
+    Optional<ProfileEntity> findFirstByOwnerIdAndIsDeletedFalseOrderByIdDesc(Long ownerId);
 }
