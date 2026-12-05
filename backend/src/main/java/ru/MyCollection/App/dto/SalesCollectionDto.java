@@ -3,6 +3,7 @@ import jakarta.validation.constraints.*;
 import lombok.*;
 import ru.MyCollection.App.model.*;
 import ru.MyCollection.App.model.entityEnums.RequestStatus;
+import ru.MyCollection.App.model.entityEnums.SalesStatus;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
@@ -22,6 +23,7 @@ public class SalesCollectionDto {
     BigDecimal price;
     OffsetDateTime createdAt;
     OffsetDateTime updatedAt;
+    SalesStatus status;
     Boolean isDeleted;
 }
 

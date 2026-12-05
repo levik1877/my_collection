@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
 
+import ru.MyCollection.App.model.entityEnums.SalesStatus;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
@@ -43,6 +44,11 @@ public class SalesItemEntity {
 
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    @ColumnDefault("'PENDING'")
+    private SalesStatus status = SalesStatus.PENDING;
 
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")

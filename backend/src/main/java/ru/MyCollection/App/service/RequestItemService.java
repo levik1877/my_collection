@@ -9,6 +9,12 @@ import org.springframework.web.server.ResponseStatusException;
 import ru.MyCollection.App.dto.RequestItemDto;
 import ru.MyCollection.App.model.*;
 import ru.MyCollection.App.model.entityEnums.RequestStatus;
+import ru.MyCollection.App.model.entityEnums.SalesStatus;
+import ru.MyCollection.App.model.entityEnums.CollectionStatus;
+import ru.MyCollection.App.model.entityEnums.ItemStatus;
+import ru.MyCollection.App.model.entityEnums.VisibilityStatus;
+import java.time.OffsetDateTime;
+import java.time.LocalDate;
 import ru.MyCollection.App.repository.RequestItemRepository;
 import java.util.List;
 import java.util.Optional;
@@ -59,6 +65,8 @@ public class RequestItemService {
         if (repository.existsBySalesItemId(linked.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Record already exists, including soft-deleted records");
         }
+        linked.setStatus(SalesStatus.PENDING);
+        linked.setUpdatedAt(OffsetDateTime.now());
         var entityToSave = new RequestItemEntity(
                 null, linked,
                 RequestStatus.PENDING, null,
@@ -71,13 +79,24 @@ public class RequestItemService {
     public RequestItemDto updateById(Long id, RequestItemDto request, String username) {
         var entity = getEntity(id);
         var user = userService.getActiveUser(username);
-        if (!isStaff(user) && !entity.getSalesItem().getItem().getUser().getId().equals(user.getId())) {
+        if (!isStaff(user)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         if (request.getSalesItem() == null || !entity.getSalesItem().getId().equals(request.getSalesItem().getId())) {
             throw new IllegalArgumentException("Related salesItem cannot be changed");
         }
         var status = request.getStatus() == null ? entity.getStatus() : request.getStatus();
+        var sale = entity.getSalesItem();
+        if (status == RequestStatus.APPROVED &&
+                (Boolean.TRUE.equals(sale.getIsDeleted()) ||
+                        Boolean.TRUE.equals(sale.getItem().getIsDeleted()) ||
+                        Boolean.TRUE.equals(sale.getItem().getUser().getIsDeleted()) ||
+                        Boolean.TRUE.equals(sale.getItem().getCollectionId().getIsDeleted()) ||
+                        Boolean.TRUE.equals(sale.getItem().getCollectionId().getOwner().getIsDeleted()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot approve a deleted sale, object or owner");
+        }
+        sale.setStatus(SalesStatus.valueOf(status.name()));
+        sale.setUpdatedAt(OffsetDateTime.now());
         var entityToSave = new RequestItemEntity(
                 entity.getId(), entity.getSalesItem(),
                 status, status == RequestStatus.PENDING ? null : user,
@@ -92,6 +111,8 @@ public class RequestItemService {
         if (!isStaff(user) && !entity.getSalesItem().getItem().getUser().getId().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        entity.getSalesItem().setStatus(SalesStatus.PENDING);
+        entity.getSalesItem().setUpdatedAt(OffsetDateTime.now());
         entity.setIsDeleted(true);
         return toDto(repository.save(entity));
     }
@@ -100,6 +121,8 @@ public class RequestItemService {
     public RequestItemDto finalDeleteById(Long id) {
         var entity = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        entity.getSalesItem().setStatus(SalesStatus.PENDING);
+        entity.getSalesItem().setUpdatedAt(OffsetDateTime.now());
         var result = toDto(entity);
         try {
             repository.delete(entity);

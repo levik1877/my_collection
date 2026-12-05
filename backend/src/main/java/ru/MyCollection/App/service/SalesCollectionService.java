@@ -7,9 +7,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ru.MyCollection.App.dto.SalesCollectionDto;
+import ru.MyCollection.App.dto.SalesDto;
 import ru.MyCollection.App.model.*;
 import ru.MyCollection.App.repository.SalesCollectionRepository;
 import java.time.OffsetDateTime;
+import ru.MyCollection.App.model.entityEnums.SalesStatus;
+import ru.MyCollection.App.dto.CatalogResponseDto;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +24,25 @@ public class SalesCollectionService {
     private final SalesCollectionRepository repository;
     private final CollectionService collectionService;
     private final UserService userService;
+
+    @Transactional(readOnly = true)
+    public List<SalesDto> findApprovedAdvertisements() {
+        return repository.findApprovedAdvertisements().stream().map(sale -> {
+            var object = sale.getCollection();
+            var images = new ArrayList<CatalogResponseDto.ImageDto>();
+            var cover = object.getCoverFile();
+            if (cover != null && !Boolean.TRUE.equals(cover.getIsDeleted())) {
+                images.add(new CatalogResponseDto.ImageDto(cover.getId(), cover.getUri()));
+            }
+            return new SalesDto(
+                    sale.getId(), "COLLECTION", object.getId(), object.getOwner().getId(),
+                    object.getName(), object.getDescription(), sale.getPrice(),
+                    sale.getCreatedAt(), sale.getUpdatedAt(), images
+            );
+        }).toList();
+    }
+
+
 
     @Transactional(readOnly = true)
     public Optional<SalesCollectionEntity> findById(Long id) {
@@ -62,6 +85,7 @@ public class SalesCollectionService {
         var entityToSave = new SalesCollectionEntity(
                 null, linked,
                 request.getPrice(), OffsetDateTime.now(), null,
+                SalesStatus.PENDING,
                 false
         );
         return toDto(repository.save(entityToSave));
@@ -79,6 +103,7 @@ public class SalesCollectionService {
         var entityToSave = new SalesCollectionEntity(
                 entity.getId(), entity.getCollection(),
                 request.getPrice(), entity.getCreatedAt(), OffsetDateTime.now(),
+                entity.getStatus(),
                 entity.getIsDeleted()
         );
         return toDto(repository.save(entityToSave));
@@ -125,6 +150,7 @@ public class SalesCollectionService {
         return new SalesCollectionDto(
                 entity.getId(), entity.getCollection(),
                 entity.getPrice(), entity.getCreatedAt(), entity.getUpdatedAt(),
+                entity.getStatus(),
                 entity.getIsDeleted()
         );
     }
