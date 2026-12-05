@@ -1,0 +1,70 @@
+package ru.MyCollection.App.model;
+
+import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
+import jakarta.validation.constraints.NotBlank;
+import ru.MyCollection.App.model.entityEnums.ReportStatus;
+
+@Entity
+@Table(name = "post_report")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class PostReportEntity {
+
+    @Id
+    @Column(name = "id")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "post_id",
+            nullable = false,
+            foreignKey = @ForeignKey(
+                    name = "fk_post_report_post",
+                    options = ForeignKeyOptions.CASCADE_UPDATE_RESTRICT_DELETE
+            )
+    )
+    private PostEntity post;
+
+    @NotBlank
+    @Column(name = "message", columnDefinition = "text", nullable = false)
+    private String message;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    @ColumnDefault("'PENDING'")
+    private ReportStatus status = ReportStatus.PENDING;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "checker_moderator_id",
+            nullable = true,
+            foreignKey = @ForeignKey(
+                    name = "fk_post_report_checkerModerator",
+                    options = ForeignKeyOptions.CASCADE_UPDATE_RESTRICT_DELETE
+            )
+    )
+    @JsonIgnoreProperties({
+            "email",
+            "passwordHash",
+            "roles",
+            "emailVerifiedAt",
+            "createdAt",
+            "updateAt",
+            "lastLoginAt",
+            "isDeleted"
+    })
+    private UserEntity checkerModerator;
+
+    @Column(name = "is_deleted", nullable = false)
+    @ColumnDefault("false")
+    private Boolean isDeleted = false;
+}
+
