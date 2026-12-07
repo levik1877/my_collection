@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "filesScanned": 16,
+  "unreadable": [],
+  "skipped": [],
+  "findings": [
+    {
+      "rule": "status-dot",
+      "family": "looks-generated",
+      "severity": "minor",
+      "file": "frontend\\src\\illustrations.css",
+      "line": 1,
+      "snippet": ".collectible-art{height:265px;overflow:hidden;position:relative;display:flex;justify-content:center;align-items:center;i",
+      "message": "Small colored dot. Decorative dots next to labels are a common generated tell.",
+      "fix": "Keep it only if it shows a real status the user acts on, with a text label or shape, never color alone. Otherwise delete it."
+    }
+  ]
+}

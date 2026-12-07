@@ -41,4 +41,6 @@ public class ProfileDto {
     String description;
     LocalDate updateAt;
     Boolean isDeleted;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    Long communityId;
 }

@@ -37,6 +37,29 @@ public class UploadedFileService {
     }
 
     @Transactional(readOnly = true)
+    public List<UploadedFileEntity> getMediaForOwner(
+            java.util.Collection<UploadedFileEntity> media, Long ownerId
+    ) {
+        if (media == null) {
+            return List.of();
+        }
+        var result = new java.util.ArrayList<UploadedFileEntity>();
+        var ids = new java.util.HashSet<Long>();
+        for (var file : media) {
+            if (file == null || file.getId() == null) {
+                throw new IllegalArgumentException("File ID is required");
+            }
+            if (ids.add(file.getId())) {
+                result.add(repository.findById(file.getId())
+                        .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
+                                value.getUploader().getId().equals(ownerId))
+                        .orElseThrow(() -> new IllegalArgumentException("Invalid attachment")));
+            }
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
     public List<UploadedFileDto> findAllUploadedFiles() {
         return repository.findAll().stream().map(this::toDto).toList();
     }

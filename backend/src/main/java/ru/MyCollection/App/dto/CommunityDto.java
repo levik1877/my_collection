@@ -17,5 +17,7 @@ public class CommunityDto {
     String name;
     String description;
     Boolean isDeleted;
+    CommunityType type;
+    Long ownerId;
 }
 

@@ -62,7 +62,7 @@ export function ProfileSetupPage({ edit = false }: { edit?: boolean }) {
   useEffect(() => {
     if (!auth.account || owner.current === auth.account.user.username) return
     owner.current = auth.account.user.username
-    setUsername(auth.account.user.username); setPublicName(edit ? auth.account.profile?.publicName || auth.account.user.username : auth.account.user.username)
+    setUsername(auth.account.user.username); setPublicName(edit ? auth.account.profile?.publicName || '' : '')
     setDescription(edit ? auth.account.profile?.description || '' : ''); setCountry(edit ? auth.account.profile?.country || '' : ''); setLocationId(''); setLocationChanged(false); setAvatar(null); setCover(null)
     uploaded.current = new WeakMap()
   }, [auth.account])
@@ -93,7 +93,7 @@ export function ProfileSetupPage({ edit = false }: { edit?: boolean }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError('')
     if (!publicName.trim()) { setError('Введите отображаемое имя.'); return }
-    if ((!edit || locationChanged) && country && !locations.some(value => String(value.id) === locationId && value.country === country)) { setError('Выберите город или оставьте местоположение пустым.'); return }
+    if ((!edit || locationChanged) && locationId && !locations.some(value => String(value.id) === locationId && value.country === country)) { setError('Выберите город или оставьте местоположение пустым.'); return }
     const token = auth.token
     if (!token || !auth.account) return
     setBusy(true)
@@ -145,7 +145,7 @@ export function ProfileSetupPage({ edit = false }: { edit?: boolean }) {
           <ImagePicker kind="avatar" file={avatar} onChange={setAvatar} existing={edit ? auth.account?.profile?.avatarFilename : null}/>
           <p className="field-hint image-hint">Изображения необязательны. JPG или PNG, до 10 МБ каждое.</p>
         </div>
-        <label className="field"><span>Отображаемое имя</span><input name="publicName" value={publicName} onChange={e => setPublicName(e.target.value)} maxLength={255} required autoComplete="nickname" placeholder="Как вас называть?"/></label>
+        <label className="field"><span>Публичное имя</span><input name="publicName" value={publicName} onChange={e => setPublicName(e.target.value)} maxLength={255} required autoComplete="nickname" placeholder="Как вас называть?"/></label>
         <label className="field"><span>О себе и своих увлечениях <small>необязательно</small></span><textarea name="description" rows={4} maxLength={4000} value={description} onChange={e => setDescription(e.target.value)} placeholder="Что вы коллекционируете? С чего всё началось?"/></label>
         <div className="location-fields">
           <label className="field"><span>Страна <small>необязательно</small></span><div className="select-wrap"><select name="country" value={country} disabled={locationsLoading || !locations.length} onChange={e => { setCountry(e.target.value); setLocationId(''); setLocationChanged(true) }}>

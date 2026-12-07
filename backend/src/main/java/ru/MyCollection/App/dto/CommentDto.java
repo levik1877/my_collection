@@ -13,15 +13,24 @@ import java.util.Collection;
 public class CommentDto {
     Long id;
     @NotNull
-    PostEntity post;
+    EntityReferenceDto post;
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"email", "passwordHash", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted"})
-    UserEntity author;
-    CommentEntity parent;
+    AuthorDto author;
+    EntityReferenceDto parent;
     @NotBlank
     String body;
     OffsetDateTime createdAt;
     Long upvoteCount;
     Long downvoteCount;
     Boolean isDeleted;
+    Collection<@NotNull UploadedFileEntity> media;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    Integer myVote;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    Long score;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    Long replyCount;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    Long parentId;
 }
 

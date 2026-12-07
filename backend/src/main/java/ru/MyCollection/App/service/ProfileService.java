@@ -25,6 +25,7 @@ public class ProfileService {
     private final UserService userService;
     private final UploadedFileService uploadedFileService;
     private final LocationService locationService;
+    private final CommunityService communityService;
 
     @Transactional(readOnly = true)
     public List<ProfileDto> findAllProfiles() {
@@ -38,6 +39,9 @@ public class ProfileService {
 
     @Transactional
     public ProfileDto createProfile(ProfileDto profileToCreate) {
+        if (repository.findFirstByOwnerIdAndIsDeletedFalseOrderByIdDesc(profileToCreate.getOwner().getId()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Profile already exists");
+        }
         var entityToSave = new ProfileEntity(
                 null,
                 userService.findById(profileToCreate.getOwner().getId())
@@ -63,7 +67,8 @@ public class ProfileService {
                 0,
                 profileToCreate.getDescription(),
                 LocalDate.now(),
-                false
+                false,
+                communityService.createProfileCommunity(profileToCreate.getPublicName(), profileToCreate.getOwner().getId())
         );
 
         return toDto(repository.save(entityToSave));
@@ -101,7 +106,8 @@ public class ProfileService {
                 profileToUpdate.getReputation(),
                 profileToUpdate.getDescription(),
                 profileToUpdate.getUpdateAt(),
-                profileToUpdate.getIsDeleted()
+                profileToUpdate.getIsDeleted(),
+                profileEntity.getCommunity()
         );
 
         return toDto(repository.save(profileToSave));
@@ -155,10 +161,40 @@ public class ProfileService {
                 profileEntity.getReputation(),
                 profileToUpdate.getDescription() == null ? profileEntity.getDescription() : profileToUpdate.getDescription(),
                 LocalDate.now(),
-                profileEntity.getIsDeleted()
+                profileEntity.getIsDeleted(),
+                profileEntity.getCommunity().getId()
         ));
 
         return profile;
+    }
+
+    @Transactional(readOnly = true)
+    public ru.MyCollection.App.dto.PublicProfileDto getPublicProfile(Long userId) {
+        var user = userService.findById(userId)
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        var profile = repository.findFirstByOwnerIdAndIsDeletedFalseOrderByIdDesc(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found"));
+        return new ru.MyCollection.App.dto.PublicProfileDto(
+                user.getId(), user.getUsername(), profile.getPublicName(), profile.getDescription(),
+                mediaUrl(profile.getAvatarFile()), mediaUrl(profile.getCoverFile()),
+                profile.getCommunity() == null ? null : profile.getCommunity().getId()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public ru.MyCollection.App.dto.AuthorDto getAuthor(ru.MyCollection.App.model.UserEntity user) {
+        var profile = repository.findFirstByOwnerIdAndIsDeletedFalseOrderByIdDesc(user.getId()).orElse(null);
+        return new ru.MyCollection.App.dto.AuthorDto(
+                user.getId(), user.getUsername(), profile == null ? user.getUsername() : profile.getPublicName(),
+                profile == null ? null : mediaUrl(profile.getAvatarFile())
+        );
+    }
+
+    private String mediaUrl(ru.MyCollection.App.model.UploadedFileEntity file) {
+        return file == null || Boolean.TRUE.equals(file.getIsDeleted()) ? null :
+                "/api/media/" + org.springframework.web.util.UriUtils.encodePathSegment(
+                        file.getUri(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private ProfileEntity getProfile(Long id) {
@@ -182,7 +218,8 @@ public class ProfileService {
                 profile.getReputation(),
                 profile.getDescription(),
                 profile.getUpdateAt(),
-                profile.getIsDeleted()
+                profile.getIsDeleted(),
+                profile.getCommunity().getId()
         );
     }
 }

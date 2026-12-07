@@ -22,6 +22,13 @@ import java.security.Principal;
 public class ProfileController {
     private final ProfileService profileService;
 
+    @org.springframework.web.bind.annotation.GetMapping("/{userId}/profile")
+    public ResponseEntity<ru.MyCollection.App.dto.PublicProfileDto> publicProfile(
+            @org.springframework.web.bind.annotation.PathVariable Long userId
+    ) {
+        return ResponseEntity.status(HttpStatus.OK).body(profileService.getPublicProfile(userId));
+    }
+
     @PreAuthorize("isAuthenticated()")
     @PatchMapping("/me")
     public ResponseEntity<ProfileDto> updateProfile(

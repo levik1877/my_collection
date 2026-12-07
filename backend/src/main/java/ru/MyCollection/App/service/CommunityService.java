@@ -27,9 +27,14 @@ public class CommunityService {
         return repository.findById(id);
     }
 
+    public CommunityEntity createProfileCommunity(String publicName, Long ownerId) {
+        return repository.save(new CommunityEntity(
+                null, publicName, null, false, CommunityType.PERSONAL, ownerId
+        ));
+    }
+
     @Transactional(readOnly = true)
     public List<CommunityDto> findAll(String username) {
-        var user = userService.getActiveUser(username);
         return repository.findAll().stream()
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .map(this::toDto).toList();
@@ -37,33 +42,38 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public CommunityDto getById(Long id, String username) {
-        userService.getActiveUser(username);
         return toDto(getEntity(id));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    @PreAuthorize("isAuthenticated()")
     public CommunityDto create(CommunityDto request, String username) {
         var user = userService.getActiveUser(username);
         var entityToSave = new CommunityEntity(
-                null, request.getName(), request.getDescription(), false
+                null, request.getName(), request.getDescription(), false, CommunityType.COMMUNITY, user.getId()
         );
         return toDto(repository.save(entityToSave));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    @PreAuthorize("isAuthenticated()")
     public CommunityDto updateById(Long id, CommunityDto request, String username) {
         var user = userService.getActiveUser(username);
         var entity = getEntity(id);
+        if (!isStaff(user) && !user.getId().equals(entity.getOwnerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
         var entityToSave = new CommunityEntity(
-                entity.getId(), request.getName(), request.getDescription(), entity.getIsDeleted()
+                entity.getId(), request.getName(), request.getDescription(), entity.getIsDeleted(), entity.getType(), entity.getOwnerId()
         );
         return toDto(repository.save(entityToSave));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
+    @PreAuthorize("isAuthenticated()")
     public CommunityDto deleteById(Long id, String username) {
         var user = userService.getActiveUser(username);
         var entity = getEntity(id);
+        if (!isStaff(user) && !user.getId().equals(entity.getOwnerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
         entity.setIsDeleted(true);
         return toDto(repository.save(entity));
     }
@@ -82,6 +92,15 @@ public class CommunityService {
         return result;
     }
 
+    @Transactional(readOnly = true)
+    public CommunityEntity getWritable(Long id, Long authorId) {
+        var community = getEntity(id);
+        if (community.getType() == CommunityType.PERSONAL && !authorId.equals(community.getOwnerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the owner can publish on a personal wall");
+        }
+        return community;
+    }
+
     private CommunityEntity getEntity(Long id) {
         if (id == null) {
             throw new IllegalArgumentException("ID is required");
@@ -97,12 +116,14 @@ public class CommunityService {
                         ("ROLE_ADMIN".equals(role.getName()) || "ROLE_MODERATOR".equals(role.getName())));
     }
 
-    private CommunityDto toDto(CommunityEntity entity) {
+    public CommunityDto toDto(CommunityEntity entity) {
         return new CommunityDto(
                 entity.getId(),
                 entity.getName(),
                 entity.getDescription(),
-                entity.getIsDeleted()
+                entity.getIsDeleted(),
+                entity.getType(),
+                entity.getOwnerId()
         );
     }
 }

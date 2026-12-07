@@ -1,0 +1,10 @@
+$ vitest run "--" "src/test/collections.test.tsx"
+
+ RUN  v4.1.12 C:/Users/levvo/Desktop/my_collection/frontend
+
+
+ Test Files  7 passed (7)
+      Tests  27 passed (27)
+   Start at  02:03:57
+   Duration  12.41s (transform 1.69s, setup 3.41s, import 13.92s, tests 19.13s, environment 15.31s)
+

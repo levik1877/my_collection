@@ -13,9 +13,9 @@ import java.util.Collection;
 public class PostDto {
     Long id;
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"email", "passwordHash", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted"})
-    UserEntity author;
+    AuthorDto author;
     @NotNull
-    CommunityEntity community;
+    CommunityDto community;
     @NotBlank
     @Size(max = 255)
     String title;
@@ -27,5 +27,12 @@ public class PostDto {
     PostStatus status;
     Collection<@NotNull TagEntity> tags;
     Boolean isDeleted;
+    Collection<@NotNull UploadedFileEntity> media;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    Integer myVote;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    Long score;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    Long commentCount;
 }
 

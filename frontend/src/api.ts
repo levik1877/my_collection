@@ -1,5 +1,5 @@
 export type User = { id: number | null; username: string; email: string; createdAt: string | null }
-export type Profile = { id: number; ownerId: number; publicName: string; description: string | null; reputation: number; avatarFileId: number | null; coverFileId: number | null; avatarFilename: string | null; coverFilename: string | null; locationId: number | null; country: string | null; city: string | null }
+export type Profile = { communityId?: number; id: number; ownerId: number; publicName: string; description: string | null; reputation: number; avatarFileId: number | null; coverFileId: number | null; avatarFilename: string | null; coverFilename: string | null; locationId: number | null; country: string | null; city: string | null }
 export type ProfileInput = { publicName: string; description: string; locationId: number | null; avatarFileId: number | null; coverFileId: number | null }
 export type LocationOption = { id: number; country: string; city: string }
 export type UploadedImage = { id: number; filename: string; url: string }
@@ -38,10 +38,10 @@ export async function request<T>(path: string, options: { method?: string; body?
   }
   return data as T
 }
-type ProfileDto = { id:number; owner: {id:number;username:string;email?:string;createdAt?:string}; publicName:string;description:string|null;reputation:number;avatarFile:{id:number;uri:string}|null;coverFile:{id:number;uri:string}|null;location:{id:number;country:{name:string};city:{name:string}}|null }
+type ProfileDto = { communityId?:number; id:number; owner: {id:number;username:string;email?:string;createdAt?:string}; publicName:string;description:string|null;reputation:number;avatarFile:{id:number;uri:string}|null;coverFile:{id:number;uri:string}|null;location:{id:number;country:{name:string};city:{name:string}}|null }
 export function profileFromDto(value: ProfileDto | Profile): Profile {
  if (!('owner' in value)) return value
- return {id:value.id,ownerId:value.owner.id,publicName:value.publicName,description:value.description,reputation:value.reputation,avatarFileId:value.avatarFile?.id??null,coverFileId:value.coverFile?.id??null,avatarFilename:value.avatarFile?.uri??null,coverFilename:value.coverFile?.uri??null,locationId:value.location?.id??null,country:value.location?.country?.name??null,city:value.location?.city?.name??null}
+ return {communityId:value.communityId,id:value.id,ownerId:value.owner.id,publicName:value.publicName,description:value.description,reputation:value.reputation,avatarFileId:value.avatarFile?.id??null,coverFileId:value.coverFile?.id??null,avatarFilename:value.avatarFile?.uri??null,coverFilename:value.coverFile?.uri??null,locationId:value.location?.id??null,country:value.location?.country?.name??null,city:value.location?.city?.name??null}
 }
 function sessionUser(token:string):User {
  let username='';try{username=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||''}catch{}

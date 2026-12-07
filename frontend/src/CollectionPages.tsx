@@ -3,7 +3,7 @@ import { TagPicker, type Tag } from './TagPicker'
 import { PhotoGallery } from './PhotoGallery'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Heart, Image as ImageIcon } from 'lucide-react'
+import { Plus, Heart, Image as ImageIcon } from 'lucide-react'
 import { api, request, ApiError } from './api'
 import { useAuth } from './auth'
 
@@ -30,9 +30,9 @@ function Editor({ value, collectionId, done, cancel }: {value?:Entry;collectionI
  return <form className="panel catalog-editor" onSubmit={save}><h2>{value?'Редактирование':collectionId?'Новый экспонат':'Новая коллекция'}</h2><fieldset disabled={busy}><label className="field"><span>Название</span><input name="name" required maxLength={255} defaultValue={value?.name}/></label><label className="field"><span>Описание</span><textarea name="description" rows={5} defaultValue={value?.description}/></label><label className="field"><span>Видимость</span><select name="visibility" defaultValue={value?.visibility||'PUBLIC'}><option value="PUBLIC">Для всех</option><option value="PRIVATE">Только мне</option></select></label><label className="field"><span>{collectionId?'Добавить фотографии':'Обложка'}</span><input name="images" type="file" multiple={!!collectionId} accept="image/png,image/jpeg"/></label><TagPicker value={selected} onChange={setSelected} token={token} onBusy={setTagBusy}/><button className="button primary" disabled={tagBusy}>{busy?'Сохраняем…':'Сохранить'}</button><button type="button" className="button subtle" onClick={cancel}>Отмена</button></fieldset>{error&&<p role="alert" className="form-error">{error}</p>}</form>
 }
 export function CollectionsPage({ownerId}: {ownerId?:number}) {
- const {token,account}=useAuth();const [entries,setEntries]=useState<Entry[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [version,setVersion]=useState(0);const [creating,setCreating]=useState(false)
+ const {token,account}=useAuth();const [entries,setEntries]=useState<Entry[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [version,setVersion]=useState(0);const [creating,setCreating]=useState(false);const [search,setSearch]=useState('');const [sort,setSort]=useState('name');const [tag,setTag]=useState('')
  useEffect(()=>{const c=new AbortController();setLoading(true);setError('');request<Entry[]>(`/collections${ownerId?'?ownerId='+ownerId:''}`,{token:token||undefined,signal:c.signal}).then(setEntries).catch(e=>{if(!c.signal.aborted)setError(e.message)}).finally(()=>{if(!c.signal.aborted)setLoading(false)});return()=>c.abort()},[ownerId,token,version]);
- return <section className="catalog-page"><div className="profile-heading"><h1>{ownerId?'Мои коллекции':'Коллекции'}</h1>{token&&(!ownerId||account?.user.id===ownerId)&&<button className="button primary" onClick={()=>setCreating(true)}>Добавить коллекцию</button>}</div>{creating&&<Editor cancel={()=>setCreating(false)} done={()=>{setCreating(false);setVersion(v=>v+1)}}/>}{loading?<p role="status">Загружаем коллекции…</p>:error?<div role="alert"><p>{error}</p><button className="button secondary" onClick={()=>setVersion(v=>v+1)}>Повторить</button></div>:entries.length?entries.map(entry=><article key={entry.id} className="panel collection-row"><div className="collection-cover">{entry.coverFilename?<PhotoGallery photos={[{src:api.fileUrl(entry.coverFilename),alt:entry.name}]}/>:<ImageIcon size={34}/>}</div><div><h2><Link to={'/collections/'+entry.id}>{entry.name}</Link></h2><p className="collection-excerpt">{entry.description}</p><Tags tags={entry.tags}/><div className="collection-actions"><Link className="text-link" to={'/collections/'+entry.id}>Подробнее</Link><Likes count={entry.likeCount} id={entry.id} kind="collections"/></div></div></article>):<p className="muted">Коллекций нет.</p>}</section>
+ return <section className="catalog-page"><header className="section-heading heading-with-action">{ownerId?<h2>Коллекции</h2>:<h1>Коллекции</h1>}{token&&ownerId&&account?.user.id===ownerId&&<button className="button primary" onClick={()=>setCreating(true)} aria-label="Добавить коллекцию"><Plus size={20} strokeWidth={2} aria-hidden="true"/></button>}</header><div className="section-toolbar"><input className="auto-search" placeholder="Поиск коллекций" aria-label="Поиск коллекций" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Тег коллекции" value={tag} onChange={e=>setTag(e.target.value)}><option value="">Все теги</option>{Array.from(new Map(entries.flatMap(e=>e.tags||[]).map(t=>[String(t.id),t.name])).entries()).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select><select aria-label="Сортировка коллекций" value={sort} onChange={e=>setSort(e.target.value)}><option value="name">По названию</option><option value="likes">По лайкам</option></select></div>{creating&&<Editor cancel={()=>setCreating(false)} done={()=>{setCreating(false);setVersion(v=>v+1)}}/>}{loading?<p role="status">Загружаем коллекции…</p>:error?<div role="alert"><p>{error}</p><button className="button secondary" onClick={()=>setVersion(v=>v+1)}>Повторить</button></div>:entries.length?entries.filter(entry=>(!tag||entry.tags?.some(t=>String(t.id)===tag))&&(entry.name+' '+entry.description).toLocaleLowerCase().includes(search.toLocaleLowerCase())).sort((a,b)=>sort==='likes'?b.likeCount-a.likeCount:a.name.localeCompare(b.name)).map(entry=><article key={entry.id} className="panel collection-row collection-preview-row"><div className="collection-cover">{entry.coverFilename?<PhotoGallery photos={[{src:api.fileUrl(entry.coverFilename),alt:entry.name}]}/>:<ImageIcon size={34}/>}</div><div className="collection-summary"><div className="collection-info"><h2><Link to={'/collections/'+entry.id}>{entry.name}</Link></h2><Tags tags={entry.tags}/><Likes count={entry.likeCount} id={entry.id} kind="collections"/></div><CollectionPreview id={entry.id}/></div></article>):<p className="muted">Коллекций нет.</p>}</section>
 }
 export function CollectionDetail() {
  const {id}=useParams();const {token,account}=useAuth();const [entry,setEntry]=useState<Entry|null>(null);const [items,setItems]=useState<Entry[]>([]);const [error,setError]=useState('');const [loading,setLoading]=useState(true);const [version,setVersion]=useState(0);const [editor,setEditor]=useState<{kind:'collection'|'item';value?:Entry}|null>(null)
@@ -66,4 +66,29 @@ export function ItemDetail() {
       {account?.user.id === entry.ownerId && <SellButton kind="items" id={entry.id}/>} {account?.user.id === entry.ownerId && <div className="collection-actions"><button className="button secondary" onClick={() => setEditing(true)}>Редактировать экспонат</button></div>}
       {editing && <Editor value={entry} collectionId={entry.collectionId ?? Number(collectionId)} cancel={() => setEditing(false)} done={() => { setEditing(false); setVersion(v => v + 1) }}/>}</>}
   </main>
+}
+
+function CollectionPreview({id}:{id:number}) {
+ const {token}=useAuth()
+ const [items,setItems]=useState<Entry[]>([])
+ const rail=useRef<HTMLDivElement>(null)
+ useEffect(()=>{const c=new AbortController();request<Entry[]>('/collections/'+id+'/items',{token:token||undefined,signal:c.signal}).then(data=>{if(!c.signal.aborted)setItems(data)}).catch(()=>{});return()=>c.abort()},[id,token])
+ useEffect(()=>{
+  const element=rail.current
+  if(!element)return
+  function wheel(event:WheelEvent){
+   if(event.ctrlKey||!element)return
+   const delta=Math.abs(event.deltaX)>Math.abs(event.deltaY)?event.deltaX:event.deltaY
+   const distance=delta*(event.deltaMode===1?20:event.deltaMode===2?element.clientWidth:1)
+   const max=element.scrollWidth-element.clientWidth
+   if(max<=0||(distance>0&&element.scrollLeft>=max-1)||(distance<0&&element.scrollLeft<=1))return
+   event.preventDefault()
+   element.scrollLeft+=distance
+  }
+  element.addEventListener('wheel',wheel,{passive:false})
+  return()=>element.removeEventListener('wheel',wheel)
+ },[])
+ return <div ref={rail} className="collection-miniatures" role="region" aria-label="Экспонаты коллекции" tabIndex={items.length?0:undefined} onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();event.currentTarget.scrollLeft+=event.key==='ArrowRight'?88:-88}}}>
+  {items.map(item=><Link key={item.id} to={'/collections/'+id+'/items/'+item.id} title={item.name} aria-label={item.name}>{item.images?.[0]?<img src={api.fileUrl(item.images[0].filename)} alt="" loading="lazy"/>:<ImageIcon size={28}/>}</Link>)}
+ </div>
 }

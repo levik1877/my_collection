@@ -29,5 +29,12 @@ public class CommunityEntity {
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")
     private Boolean isDeleted = false;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", nullable = false)
+    @ColumnDefault("'COMMUNITY'")
+    private ru.MyCollection.App.model.entityEnums.CommunityType type = ru.MyCollection.App.model.entityEnums.CommunityType.COMMUNITY;
+
+    @Column(name = "owner_id")
+    private Long ownerId;
 }
 
