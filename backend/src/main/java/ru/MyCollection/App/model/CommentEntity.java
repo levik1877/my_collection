@@ -81,5 +81,14 @@ public class CommentEntity {
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")
     private Boolean isDeleted = false;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "comment_media",
+            joinColumns = @JoinColumn(name = "comment_id"),
+            inverseJoinColumns = @JoinColumn(name = "file_id"),
+            uniqueConstraints = @UniqueConstraint(columnNames = {"comment_id", "file_id"})
+    )
+    private java.util.Collection<UploadedFileEntity> media;
 }
 

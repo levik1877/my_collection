@@ -77,4 +77,16 @@ public class ProfileEntity {
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")
     private Boolean isDeleted = false;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "community_id",
+            nullable = false,
+            unique = true,
+            foreignKey = @ForeignKey(
+                    name = "fk_profile_community",
+                    options = ForeignKeyOptions.CASCADE_UPDATE_RESTRICT_DELETE
+            )
+    )
+    private CommunityEntity community;
 }

@@ -1,3 +1,4 @@
+import { CollectionsPage } from '../CollectionPages'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -18,7 +19,7 @@ it.each(['collection', 'item'])('selects and creates tags, then saves IDs for %s
    return new Response(JSON.stringify(data),{status:200})
  })
  vi.stubGlobal('fetch', mock)
- render(<MemoryRouter initialEntries={[kind === 'item' ? '/collections/44/items/81' : '/collections']}><AuthProvider><App/></AuthProvider></MemoryRouter>)
+ render(<MemoryRouter initialEntries={[kind === 'item' ? '/collections/44/items/81' : '/collections']}><AuthProvider>{kind === 'item' ? <App/> : <CollectionsPage ownerId={9}/>}</AuthProvider></MemoryRouter>)
  const user = userEvent.setup()
  await user.click(await screen.findByRole('button',{name:kind === 'item' ? 'Редактировать экспонат' : 'Добавить коллекцию'}))
  if(kind === 'collection') await user.type(screen.getByLabelText('Название'), 'Моя коллекция')
@@ -46,7 +47,7 @@ it('does not offer duplicate creation and retains the query after a creation err
    if(url === '/api/tags') return new Response('{}',{status:500})
    return new Response(JSON.stringify(url.startsWith('/api/tags?') && !decodeURIComponent(url).includes('Другой') ? [{id:2,name:'Монеты'}] : []))
  }))
- render(<MemoryRouter initialEntries={['/collections']}><AuthProvider><App/></AuthProvider></MemoryRouter>)
+ render(<MemoryRouter initialEntries={['/collections']}><AuthProvider><CollectionsPage ownerId={9}/></AuthProvider></MemoryRouter>)
  const user = userEvent.setup()
  await user.click(await screen.findByRole('button',{name:'Добавить коллекцию'}))
  const search = screen.getByRole('combobox',{name:'Теги'})

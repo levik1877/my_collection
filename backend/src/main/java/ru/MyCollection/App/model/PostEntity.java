@@ -88,5 +88,14 @@ public class PostEntity {
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")
     private Boolean isDeleted = false;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "post_media",
+            joinColumns = @JoinColumn(name = "post_id"),
+            inverseJoinColumns = @JoinColumn(name = "file_id"),
+            uniqueConstraints = @UniqueConstraint(columnNames = {"post_id", "file_id"})
+    )
+    private java.util.Collection<UploadedFileEntity> media;
 }
 

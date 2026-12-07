@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import ru.MyCollection.App.dto.CommunityDto;
+import ru.MyCollection.App.dto.*;
 import ru.MyCollection.App.service.CommunityService;
 import java.security.Principal;
 import java.util.List;
@@ -19,17 +19,19 @@ import java.util.List;
 public class CommunityController {
     private final CommunityService service;
 
+    @PreAuthorize("permitAll()")
     @GetMapping
     public ResponseEntity<List<CommunityDto>> findAll(Principal principal) {
-        return ResponseEntity.status(HttpStatus.OK).body(service.findAll(principal.getName()));
+        return ResponseEntity.status(HttpStatus.OK).body(service.findAll(principal == null ? null : principal.getName()));
     }
 
+    @PreAuthorize("permitAll()")
     @GetMapping("/{id}")
     public ResponseEntity<CommunityDto> getById(
             @PathVariable Long id,
             Principal principal
     ) {
-        return ResponseEntity.status(HttpStatus.OK).body(service.getById(id, principal.getName()));
+        return ResponseEntity.status(HttpStatus.OK).body(service.getById(id, principal == null ? null : principal.getName()));
     }
 
     @PostMapping

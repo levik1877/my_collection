@@ -11,7 +11,7 @@ it('loads collection rows and their exhibits without forum voting controls', asy
  await screen.findByRole('heading',{name:'Монеты мира'})
  expect(screen.queryByRole('button',{name:'Поддержать'})).toBeNull()
  expect(screen.getByRole('button',{name:'Лайки: 4'}).hasAttribute('disabled')).toBe(true)
- await userEvent.setup().click(screen.getByRole('link',{name:'Подробнее'}))
+ await userEvent.setup().click(screen.getByRole('link',{name:'Монеты мира'}))
  await screen.findByRole('heading',{name:'Рубль 1924'})
  expect(screen.getByRole('heading',{name:'Монеты мира'})).toBeTruthy()
 })
@@ -58,3 +58,16 @@ it('posts and removes authenticated likes using the server count',async()=>{
  expect(mock.mock.calls.filter(c=>c[0].endsWith('/like')).map(c=>c[1]?.method)).toEqual(['POST','DELETE'])
 })
 
+it('scrolls all exhibit previews with the wheel without trapping page scroll at the end',async()=>{
+ const entry={id:81,ownerId:9,name:'Коллекция',description:'',tags:[],images:[],likeCount:0}
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url==='/api/collections'?[entry]:Array.from({length:5},(_,i)=>({...entry,id:i+1,name:'Экспонат '+i}))))))
+ render(<MemoryRouter initialEntries={['/collections']}><AuthProvider><App/></AuthProvider></MemoryRouter>)
+ await screen.findByRole('link',{name:'Экспонат 4'})
+ const rail=screen.getByRole('region',{name:'Экспонаты коллекции'})
+ Object.defineProperty(rail,'scrollWidth',{value:500});Object.defineProperty(rail,'clientWidth',{value:200})
+ const wheel=new WheelEvent('wheel',{deltaY:80,bubbles:true,cancelable:true})
+ fireEvent(rail,wheel);expect(rail.scrollLeft).toBe(80);expect(wheel.defaultPrevented).toBe(true)
+ rail.scrollLeft=300
+ const edge=new WheelEvent('wheel',{deltaY:80,bubbles:true,cancelable:true})
+ fireEvent(rail,edge);expect(edge.defaultPrevented).toBe(false)
+})

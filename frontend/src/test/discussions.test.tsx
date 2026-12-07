@@ -1,0 +1,18 @@
+import {render,screen} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {MemoryRouter} from 'react-router-dom'
+import {expect,it,vi} from 'vitest'
+import App from '../App'
+import {AuthProvider} from '../auth'
+import {RichText} from '../DiscussionPages'
+it('renders markdown without executing embedded HTML or javascript links',()=>{const {container}=render(<RichText text={'# Заголовок\n\n<script>alert(1)</script>\n\n[ссылка](javascript:alert(1))\n\n**текст**'}/>);expect(screen.getByRole('heading',{name:'Заголовок'})).toBeTruthy();expect(container.querySelector('script')).toBeNull();expect(container.querySelector('a')?.getAttribute('href')).not.toContain('javascript:')})
+it('loads a real post and adds a nested reply through the comments API',async()=>{
+ sessionStorage.setItem('mycollection.session','token');const post={id:1,title:'Публикация',body:'Текст',author:{id:9,username:'test'},community:{id:2,name:'Монеты'},createdAt:'2026-12-07T10:00:00Z',upvoteCount:2,downvoteCount:0,status:'APPROVED'};const comment={id:3,post:{id:1},parent:null,body:'Первый',author:post.author,createdAt:post.createdAt,upvoteCount:0,downvoteCount:0};const mock=vi.fn(async(url:string,options?:RequestInit)=>{let data:unknown=[];if(url==='/api/user/me')data={user:post.author,profile:null};if(url==='/api/posts/1')data=post;if(url.startsWith('/api/comments')){data={content:url.includes('parentId=')?[]:[comment],hasNext:false,page:0,size:50};if(options?.method==='POST'){const body=JSON.parse(options.body as string);expect(body.parent).toEqual({id:3});data={...comment,...body,id:4}}}return new Response(JSON.stringify(data))});vi.stubGlobal('fetch',mock)
+ render(<MemoryRouter initialEntries={['/post/1']}><AuthProvider><App/></AuthProvider></MemoryRouter>);const user=userEvent.setup();await screen.findByText('Первый');await user.click(screen.getByRole('button',{name:'Ответить'}));await user.type(screen.getByLabelText('Ваш ответ'),'Ответ');await user.click(screen.getAllByRole('button',{name:'Отправить'})[1]);expect(await screen.findByText('Ответ')).toBeTruthy()
+})
+it('changes and cancels a vote using server totals and loads the next feed page',async()=>{
+ sessionStorage.setItem('mycollection.session','token')
+ const post={id:1,title:'Первый пост',body:'Текст',author:{id:9,username:'test'},community:{id:2,name:'Монеты',type:'COMMUNITY'},createdAt:'2026-12-07T10:00:00Z',upvoteCount:2,downvoteCount:0,score:2,myVote:0,status:'APPROVED'}
+ const mock=vi.fn(async(url:string,options?:RequestInit)=>{if(url==='/api/user/me')return new Response(JSON.stringify({user:post.author,profile:null}));if(url.endsWith('/vote')){const value=JSON.parse(options!.body as string).value;return new Response(JSON.stringify({score:2+value,myVote:value}))}return new Response(JSON.stringify({content:url.includes('page=1')?[{...post,id:2,title:'Следующая страница'}]:[post],page:0,size:20,hasNext:!url.includes('page=1')}))});vi.stubGlobal('fetch',mock)
+ render(<MemoryRouter initialEntries={['/']}><AuthProvider><App/></AuthProvider></MemoryRouter>);const user=userEvent.setup();await screen.findByText('Первый пост');await user.click(screen.getByRole('button',{name:'Upvote'}));expect(screen.getByRole('button',{name:'Upvote'}).getAttribute('aria-pressed')).toBe('true');await user.click(screen.getByRole('button',{name:'Downvote'}));await user.click(screen.getByRole('button',{name:'Downvote'}));expect(mock.mock.calls.filter(([url])=>url.endsWith('/vote')).map(([,options])=>JSON.parse(options!.body as string).value)).toEqual([1,-1,0]);await user.click(screen.getByRole('button',{name:'Загрузить ещё'}));expect(await screen.findByText('Следующая страница')).toBeTruthy();expect(screen.getByText('Первый пост')).toBeTruthy()
+})

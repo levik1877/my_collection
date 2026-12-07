@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import ru.MyCollection.App.dto.PostDto;
+import ru.MyCollection.App.dto.*;
 import ru.MyCollection.App.service.PostService;
 import java.security.Principal;
 import java.util.List;
@@ -19,17 +19,35 @@ import java.util.List;
 public class PostController {
     private final PostService service;
 
+    @PreAuthorize("permitAll()")
     @GetMapping
-    public ResponseEntity<List<PostDto>> findAll(Principal principal) {
-        return ResponseEntity.status(HttpStatus.OK).body(service.findAll(principal.getName()));
+    public ResponseEntity<PageDto<PostDto>> findAll(
+            Principal principal,
+            @RequestParam(required = false) Long communityId,
+            @RequestParam(defaultValue = "new") String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.status(HttpStatus.OK).body(service.findAll(
+                principal == null ? null : principal.getName(), communityId, page, size, sort));
     }
 
+    @PreAuthorize("permitAll()")
     @GetMapping("/{id}")
     public ResponseEntity<PostDto> getById(
             @PathVariable Long id,
             Principal principal
     ) {
-        return ResponseEntity.status(HttpStatus.OK).body(service.getById(id, principal.getName()));
+        return ResponseEntity.status(HttpStatus.OK).body(service.getById(id, principal == null ? null : principal.getName()));
+    }
+
+    @PutMapping("/{id}/vote")
+    public ResponseEntity<VoteDto> vote(
+            @PathVariable Long id,
+            @Valid @RequestBody VoteRequestDto request,
+            Principal principal
+    ) {
+        return ResponseEntity.status(HttpStatus.OK).body(service.vote(id, request, principal.getName()));
     }
 
     @PostMapping

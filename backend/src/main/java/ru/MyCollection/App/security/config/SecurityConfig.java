@@ -46,6 +46,11 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/posts", "/posts/**", "/comments", "/comments/**",
+                                "/communities", "/communities/**").permitAll()
+                        .requestMatchers("/posts", "/posts/**", "/comments", "/comments/**",
+                                "/communities", "/communities/**").authenticated()
                         .requestMatchers("/secured", "/info", "/user/me", "/users/me", "/registration/profile", "/media").authenticated()
                         .requestMatchers("/admin").hasRole("ADMIN")
                         .anyRequest().permitAll()
