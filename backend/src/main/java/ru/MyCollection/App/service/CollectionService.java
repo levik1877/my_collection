@@ -109,7 +109,8 @@ public class CollectionService {
 
     public boolean canRead(CollectionDto collection, UserEntity viewer) {
         return viewer != null && collection.getOwner().getId().equals(viewer.getId()) ||
-                collection.getVisibility() == VisibilityStatus.PUBLIC && collection.getStatus() == CollectionStatus.APPROVED;
+                collection.getVisibility() == VisibilityStatus.PUBLIC &&
+                        (collection.getStatus() == CollectionStatus.PENDING || collection.getStatus() == CollectionStatus.APPROVED);
     }
 
     public CatalogResponseDto createCollection(String username, CollectionRequestDto request) {

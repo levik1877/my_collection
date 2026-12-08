@@ -6,7 +6,7 @@ import App from '../App'
 import { AuthProvider } from '../auth'
 it('loads collection rows and their exhibits without forum voting controls', async()=>{
  const entry={id:81,ownerId:9,name:'Монеты мира',description:'Моя коллекция',coverFilename:null,tags:[{id:1,name:'Монеты'}],images:[],likeCount:4}
- vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url==='/api/collections'?[entry]:url==='/api/collections/81'?entry:url==='/api/collections/81/items'?[{...entry,id:82,name:'Рубль 1924'}]:[]),{status:200})))
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url==='/api/collections'?[entry]:url==='/api/users/9/profile'?{username:'collector',publicName:'Коллекционер'}:url==='/api/collections/81'?entry:url==='/api/collections/81/items'?[{...entry,id:82,name:'Рубль 1924'}]:[]),{status:200})))
  render(<MemoryRouter initialEntries={['/collections']}><AuthProvider><App/></AuthProvider></MemoryRouter>)
  await screen.findByRole('heading',{name:'Монеты мира'})
  expect(screen.queryByRole('button',{name:'Поддержать'})).toBeNull()
@@ -70,4 +70,27 @@ it('scrolls all exhibit previews with the wheel without trapping page scroll at 
  rail.scrollLeft=300
  const edge=new WheelEvent('wheel',{deltaY:80,bubbles:true,cancelable:true})
  fireEvent(rail,edge);expect(edge.defaultPrevented).toBe(false)
+})
+it('filters collections by all API tags, combines search and resets selection',async()=>{
+ const tags=[{id:1,name:'Монеты'},{id:2,name:'Марки'},{id:3,name:'Камни'}]
+ const entries=tags.slice(0,2).map((tag,i)=>({id:i+81,ownerId:9,name:i?'Почтовые марки':'Монеты мира',description:'',tags:[tag],images:[],likeCount:0}))
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url==='/api/tags'?tags:url==='/api/collections'?entries:[]))))
+ render(<MemoryRouter initialEntries={['/collections']}><AuthProvider><App/></AuthProvider></MemoryRouter>)
+ await screen.findByRole('heading',{name:'Монеты мира'})
+ const rail=within(screen.getByRole('complementary',{name:'Фильтр по тегам'}))
+ const coins=await rail.findByRole('button',{name:'#Монеты'})
+ const actor=userEvent.setup()
+ await actor.click(coins)
+ expect(coins.getAttribute('aria-pressed')).toBe('true')
+ expect(screen.queryByRole('heading',{name:'Почтовые марки'})).toBeNull()
+ await actor.click(rail.getByRole('button',{name:'#Камни'}))
+ expect(screen.getByText('По выбранным условиям коллекций нет.')).toBeTruthy()
+ await actor.click(rail.getByRole('button',{name:'Все теги'}))
+ expect(screen.getByRole('heading',{name:'Почтовые марки'})).toBeTruthy()
+ await actor.type(screen.getByRole('textbox',{name:'Поиск коллекций'}),'мира')
+ await actor.click(rail.getByRole('button',{name:'#Марки'}))
+ expect(screen.getByText('По выбранным условиям коллекций нет.')).toBeTruthy()
+ await actor.click(rail.getByRole('button',{name:'#Марки'}))
+ expect(screen.getByRole('heading',{name:'Монеты мира'})).toBeTruthy()
+ expect(screen.queryByRole('heading',{name:'Почтовые марки'})).toBeNull()
 })
