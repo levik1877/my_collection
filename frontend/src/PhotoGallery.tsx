@@ -25,7 +25,7 @@ export function PhotoGallery({ photos, className = '', carousel = false }: { pho
     {carousel && navigation}
     <dialog onClose={() => setOpen(false)} ref={dialog} className="photo-lightbox" aria-label="Просмотр фотографий" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }} onKeyDown={event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); move(event.key === 'ArrowLeft' ? -1 : 1) } }}>
       <button type="button" autoFocus className="lightbox-close" aria-label="Закрыть фотографии" onClick={() => dialog.current?.close()}><X/></button>
-      {open && <img src={photo.src} alt={photo.alt}/>}
+      {open && <div className="lightbox-image"><img src={photo.src} alt={photo.alt}/></div>}
       {navigation}
     </dialog>
   </div>
