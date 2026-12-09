@@ -35,3 +35,8 @@ build/
 
 .env
 uploads/
+
+.unslop-anything
+unslop-after.json
+unslop-before.json
+AGENTS.md
