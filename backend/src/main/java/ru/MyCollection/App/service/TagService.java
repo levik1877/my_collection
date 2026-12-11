@@ -46,6 +46,7 @@ public class TagService {
 
     @Transactional
     public TagDto createTag(TagDto tagToCreate) {
+        if (tagToCreate.getName() == null || tagToCreate.getName().contains("#")) throw new IllegalArgumentException("Tag name must not contain #");
         var entityToSave = new TagEntity(
                 null,
                 tagToCreate.getName(),
@@ -59,6 +60,7 @@ public class TagService {
             Long id,
             TagDto tagToUpdate
     ) {
+        if (tagToUpdate.getName() == null || tagToUpdate.getName().contains("#")) throw new IllegalArgumentException("Tag name must not contain #");
         var tagEntity = getTag(id);
         var tagToSave = new TagEntity(
                 tagEntity.getId(),

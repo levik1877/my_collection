@@ -1,5 +1,7 @@
 package ru.MyCollection.App.service;
 
+import org.springframework.dao.DataIntegrityViolationException;
+
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -50,6 +52,9 @@ public class PostReportService {
             throw new IllegalArgumentException("Post ID is required");
         }
         var linked = postService.getReadable(request.getPost().getId(), username);
+        if (linked.getAuthor().getId().equals(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot report your own post");
+        }
         var entityToSave = new PostReportEntity(
                 null, linked, request.getMessage(),
                 ReportStatus.PENDING, null, false
@@ -92,7 +97,7 @@ public class PostReportService {
         try {
             repository.delete(entity);
             repository.flush();
-        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+        } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Record is still referenced", exception);
         }
         return result;
