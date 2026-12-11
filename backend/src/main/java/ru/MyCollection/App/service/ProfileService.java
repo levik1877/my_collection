@@ -1,5 +1,15 @@
 package ru.MyCollection.App.service;
 
+import ru.MyCollection.App.dto.AuthorDto;
+import ru.MyCollection.App.dto.PageDto;
+import ru.MyCollection.App.dto.PublicProfileDto;
+import ru.MyCollection.App.model.UploadedFileEntity;
+import ru.MyCollection.App.model.UserEntity;
+
+import java.nio.charset.StandardCharsets;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.web.util.UriUtils;
+
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -169,32 +179,43 @@ public class ProfileService {
     }
 
     @Transactional(readOnly = true)
-    public ru.MyCollection.App.dto.PublicProfileDto getPublicProfile(Long userId) {
+    public PublicProfileDto getPublicProfile(Long userId) {
         var user = userService.findById(userId)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         var profile = repository.findFirstByOwnerIdAndIsDeletedFalseOrderByIdDesc(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found"));
-        return new ru.MyCollection.App.dto.PublicProfileDto(
+        return new PublicProfileDto(
                 user.getId(), user.getUsername(), profile.getPublicName(), profile.getDescription(),
                 mediaUrl(profile.getAvatarFile()), mediaUrl(profile.getCoverFile()),
-                profile.getCommunity() == null ? null : profile.getCommunity().getId()
+                profile.getCommunity() == null ? null : profile.getCommunity().getId(),
+                profile.getReputation(),
+                profile.getLocation() == null ? null : profile.getLocation().getCountry().getName(),
+                profile.getLocation() == null ? null : profile.getLocation().getCity().getName()
         );
     }
 
     @Transactional(readOnly = true)
-    public ru.MyCollection.App.dto.AuthorDto getAuthor(ru.MyCollection.App.model.UserEntity user) {
+    public AuthorDto getAuthor(UserEntity user) {
         var profile = repository.findFirstByOwnerIdAndIsDeletedFalseOrderByIdDesc(user.getId()).orElse(null);
-        return new ru.MyCollection.App.dto.AuthorDto(
+        return new AuthorDto(
                 user.getId(), user.getUsername(), profile == null ? user.getUsername() : profile.getPublicName(),
                 profile == null ? null : mediaUrl(profile.getAvatarFile())
         );
     }
 
-    private String mediaUrl(ru.MyCollection.App.model.UploadedFileEntity file) {
+    @Transactional(readOnly = true)
+    public PageDto<PublicProfileDto> searchPublic(String search, int page, int size) {
+        if (page < 0 || size < 1 || size > 100) throw new IllegalArgumentException("Invalid pagination");
+        var result = repository.searchPublic(search == null ? "" : search.trim(), PageRequest.of(page, size));
+        return new PageDto<>(result.getContent().stream()
+                .map(p -> getPublicProfile(p.getOwner().getId())).toList(), page, size, result.hasNext());
+    }
+
+    private String mediaUrl(UploadedFileEntity file) {
         return file == null || Boolean.TRUE.equals(file.getIsDeleted()) ? null :
-                "/api/media/" + org.springframework.web.util.UriUtils.encodePathSegment(
-                        file.getUri(), java.nio.charset.StandardCharsets.UTF_8);
+                "/api/media/" + UriUtils.encodePathSegment(
+                        file.getUri(), StandardCharsets.UTF_8);
     }
 
     private ProfileEntity getProfile(Long id) {

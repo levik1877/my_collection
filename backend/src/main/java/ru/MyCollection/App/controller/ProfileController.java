@@ -1,5 +1,12 @@
 package ru.MyCollection.App.controller;
 
+import ru.MyCollection.App.dto.PageDto;
+import ru.MyCollection.App.dto.PublicProfileDto;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,9 +29,18 @@ import java.security.Principal;
 public class ProfileController {
     private final ProfileService profileService;
 
-    @org.springframework.web.bind.annotation.GetMapping("/{userId}/profile")
-    public ResponseEntity<ru.MyCollection.App.dto.PublicProfileDto> publicProfile(
-            @org.springframework.web.bind.annotation.PathVariable Long userId
+    @GetMapping("/profiles")
+    public ResponseEntity<PageDto<PublicProfileDto>> profiles(
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.status(HttpStatus.OK).body(profileService.searchPublic(search, page, size));
+    }
+
+
+    @GetMapping("/{userId}/profile")
+    public ResponseEntity<PublicProfileDto> publicProfile(
+            @PathVariable Long userId
     ) {
         return ResponseEntity.status(HttpStatus.OK).body(profileService.getPublicProfile(userId));
     }
