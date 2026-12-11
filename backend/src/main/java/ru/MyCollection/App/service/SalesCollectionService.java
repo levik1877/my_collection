@@ -64,13 +64,13 @@ public class SalesCollectionService {
 
     @Transactional(readOnly = true)
     public Optional<SalesCollectionEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     @Transactional(readOnly = true)
     public List<SalesCollectionDto> findAll(String username) {
         var user = userService.getActiveUser(username);
-        return repository.findAll().stream()
+        return repository.findAllByIsDeletedFalse().stream()
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .filter(value -> isStaff(user) || value.getCollection().getOwner().getId().equals(user.getId()))
                 .map(this::toDto).toList();
@@ -153,7 +153,7 @@ public class SalesCollectionService {
     }
 
     private SalesCollectionEntity getEntity(Long id) {
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "SalesCollection not found"));
     }

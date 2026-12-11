@@ -39,7 +39,7 @@ public class ProfileService {
 
     @Transactional(readOnly = true)
     public List<ProfileDto> findAllProfiles() {
-        return repository.findAll().stream().map(this::toDto).toList();
+        return repository.findAllByIsDeletedFalse().stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -133,7 +133,7 @@ public class ProfileService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public ProfileDto finalDeleteProfileById(Long id) {
-        var profileEntity = getProfile(id);
+        var profileEntity = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         repository.delete(profileEntity);
         return toDto(profileEntity);
     }
@@ -222,7 +222,7 @@ public class ProfileService {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Not found profile by id = " + id
                 ));

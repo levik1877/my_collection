@@ -40,19 +40,19 @@ public class RegistrationController {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        var user = users.findByUsername(principal.getName())
+        var user = users.findByUsernameAndIsDeletedFalse(principal.getName())
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         if (profiles.findFirstByOwnerIdAndIsDeletedFalseOrderByIdDesc(user.getId()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Profile already exists");
         }
         var avatar = profileToCreate.getAvatarFileId() == null ? null :
-                files.findById(profileToCreate.getAvatarFileId())
+                files.findByIdAndIsDeletedFalse(profileToCreate.getAvatarFileId())
                         .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
                                 value.getUploader().getId().equals(user.getId()))
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid avatar file"));
         var cover = profileToCreate.getCoverFileId() == null ? null :
-                files.findById(profileToCreate.getCoverFileId())
+                files.findByIdAndIsDeletedFalse(profileToCreate.getCoverFileId())
                         .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
                                 value.getUploader().getId().equals(user.getId()))
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid cover file"));

@@ -31,12 +31,12 @@ public class CollectionService {
 
     @Transactional(readOnly = true)
     public List<CollectionDto> findAllCollections() {
-        return repository.findAll().stream().map(this::toDto).toList();
+        return repository.findAllByIsDeletedFalse().stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
     public Optional<CollectionEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     @Transactional(readOnly = true)
@@ -56,7 +56,7 @@ public class CollectionService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public CollectionDto finalDeleteCollectionById(Long id) {
-        var entity = getCollection(id);
+        var entity = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var result = toDto(entity);
         repository.delete(entity);
         return result;
@@ -66,7 +66,7 @@ public class CollectionService {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException("Not found collection by id = " + id));
     }
 

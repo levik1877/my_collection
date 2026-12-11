@@ -1,4 +1,6 @@
 package ru.MyCollection.App.service;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
@@ -19,7 +21,7 @@ public class RoleService {
 
     @Transactional(readOnly = true)
     public List<RoleDto> findAllRoles() {
-        return repository.findAll().stream().map(this::toDto).toList();
+        return repository.findAllByIsDeletedFalse().stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -68,13 +70,13 @@ public class RoleService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public RoleDto finalDeleteRoleById(Long id) {
-        RoleEntity roleEntity = getRole(id);
+        RoleEntity roleEntity = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         repository.delete(roleEntity);
         return toDto(roleEntity);
     }
 
     private RoleEntity getRole(Long id) {
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Not found role by id = " + id
                 ));

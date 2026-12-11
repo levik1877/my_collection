@@ -34,7 +34,7 @@ public class CommentService {
 
     @Transactional(readOnly = true)
     public Optional<CommentEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     @Transactional(readOnly = true)
@@ -160,7 +160,7 @@ public class CommentService {
         if (id == null) {
             throw new IllegalArgumentException("ID is required");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found"));
     }

@@ -27,17 +27,17 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public Optional<UserEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     @Transactional(readOnly = true)
     public Optional<UserEntity> findByUsername(String username) {
-        return repository.findByUsername(username);
+        return repository.findByUsernameAndIsDeletedFalse(username);
     }
 
     @Transactional(readOnly = true)
     public List<UserDto> findAllUsers() {
-        return repository.findAll().stream().map(this::toDto).toList();
+        return repository.findAllByIsDeletedFalse().stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -120,8 +120,8 @@ public class UserService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public UserDto finalDeleteUserById(Long id) {
-        var userEntity = getUser(id);
-        repository.delete(getUser(id));
+        var userEntity = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        repository.delete(repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         return toDto(userEntity);
     }
 
@@ -129,7 +129,7 @@ public class UserService {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Not found user by id = " + id
                 ));
@@ -156,7 +156,7 @@ public class UserService {
         if (username == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        return repository.findByUsername(username)
+        return repository.findByUsernameAndIsDeletedFalse(username)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }

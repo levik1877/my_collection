@@ -34,7 +34,7 @@ public class ItemService {
 
     @Transactional(readOnly = true)
     public List<ItemDto> findAllItems() {
-        return repository.findAll().stream().map(this::toDto).toList();
+        return repository.findAllByIsDeletedFalse().stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -64,7 +64,7 @@ public class ItemService {
 
     @Transactional(readOnly = true)
     public Optional<ItemEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     @Transactional(readOnly = true)
@@ -87,7 +87,7 @@ public class ItemService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public ItemDto finalDeleteItemById(Long id) {
-        var entity = getItem(id);
+        var entity = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var result = toDto(entity);
         repository.delete(entity);
         return result;
@@ -96,7 +96,7 @@ public class ItemService {
     @Transactional(readOnly = true)
     public CatalogResponseDto getVisibleItemById(Long id, String username) {
         var viewer = username == null ? null : userService.getActiveUser(username);
-        var item = repository.findById(id)
+        var item = repository.findByIdAndIsDeletedFalse(id)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
                         !Boolean.TRUE.equals(value.getUser().getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"));
@@ -113,7 +113,7 @@ public class ItemService {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException("Not found item by id = " + id));
     }
 

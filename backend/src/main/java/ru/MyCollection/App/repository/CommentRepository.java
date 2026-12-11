@@ -1,4 +1,5 @@
 package ru.MyCollection.App.repository;
+import java.util.List;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
@@ -13,8 +14,12 @@ import ru.MyCollection.App.model.CommentEntity;
 import java.util.Optional;
 
 public interface CommentRepository extends JpaRepository<CommentEntity, Long> {
+    Optional<CommentEntity> findByIdAndIsDeletedFalse(Long id);
+    List<CommentEntity> findAllByIsDeletedFalse();
+    boolean existsByIdAndIsDeletedFalse(Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select e from CommentEntity e where e.id = :id")
+    @Query("select e from CommentEntity e where e.id = :id and e.isDeleted = false")
     Optional<CommentEntity> findLockedById(@Param("id") Long id);
     long countByPostIdAndIsDeletedFalseAndAuthorIsDeletedFalse(Long postId);
     long countByParentIdAndIsDeletedFalseAndAuthorIsDeletedFalse(Long parentId);

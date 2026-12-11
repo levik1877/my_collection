@@ -1,4 +1,6 @@
 package ru.MyCollection.App.service;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,7 +40,7 @@ public class UploadedFileService {
 
     @Transactional(readOnly = true)
     public Optional<UploadedFileEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     @Transactional(readOnly = true)
@@ -55,7 +57,7 @@ public class UploadedFileService {
                 throw new IllegalArgumentException("File ID is required");
             }
             if (ids.add(file.getId())) {
-                result.add(repository.findById(file.getId())
+                result.add(repository.findByIdAndIsDeletedFalse(file.getId())
                         .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
                                 value.getUploader().getId().equals(ownerId))
                         .orElseThrow(() -> new IllegalArgumentException("Invalid attachment")));
@@ -66,7 +68,7 @@ public class UploadedFileService {
 
     @Transactional(readOnly = true)
     public List<UploadedFileDto> findAllUploadedFiles() {
-        return repository.findAll().stream().map(this::toDto).toList();
+        return repository.findAllByIsDeletedFalse().stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -94,13 +96,13 @@ public class UploadedFileService {
             throw new IllegalArgumentException("File extension is required");
         }
         var extension = name.substring(dotIndex + 1).toLowerCase(Locale.ROOT);
-        var type = fileTypeRepository.findByExtension(extension)
+        var type = fileTypeRepository.findByExtensionAndIsDeletedFalse(extension)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new EntityNotFoundException("Not found file type = " + extension));
         if (fileToCreate.getUploaderId() == null) {
             throw new IllegalArgumentException("Uploader ID can't be null");
         }
-        var uploader = userRepository.findById(fileToCreate.getUploaderId())
+        var uploader = userRepository.findByIdAndIsDeletedFalse(fileToCreate.getUploaderId())
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Not found user by id = " + fileToCreate.getUploaderId()
                 ));
@@ -159,7 +161,7 @@ public class UploadedFileService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public UploadedFileDto finalDeleteUploadedFileById(Long id) {
-        var fileEntity = getUploadedFile(id);
+        var fileEntity = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var result = toDto(fileEntity);
         repository.delete(fileEntity);
         repository.flush();
@@ -180,7 +182,7 @@ public class UploadedFileService {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Not found file by id = " + id
                 ));
@@ -200,7 +202,7 @@ public class UploadedFileService {
     }
     @Transactional(readOnly = true)
     public UploadedFileEntity getImageForOwner(Long id, Long ownerId) {
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) &&
                         value.getUploader().getId().equals(ownerId) &&
                         value.getType().getCategory() == FileCategory.IMAGE)

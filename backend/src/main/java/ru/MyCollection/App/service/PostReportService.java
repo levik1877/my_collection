@@ -27,14 +27,14 @@ public class PostReportService {
 
     @Transactional(readOnly = true)
     public Optional<PostReportEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
     @Transactional(readOnly = true)
     public List<PostReportDto> findAll(String username) {
         var user = userService.getActiveUser(username);
-        return repository.findAll().stream()
+        return repository.findAllByIsDeletedFalse().stream()
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .map(this::toDto).toList();
     }
@@ -111,7 +111,7 @@ public class PostReportService {
         if (id == null) {
             throw new IllegalArgumentException("ID is required");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "PostReport not found"));
     }

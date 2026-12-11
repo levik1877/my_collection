@@ -1,4 +1,5 @@
 package ru.MyCollection.App.repository;
+import java.util.List;
 
 import jakarta.persistence.LockModeType;
 
@@ -13,8 +14,12 @@ import ru.MyCollection.App.model.PostEntity;
 import java.util.Optional;
 
 public interface PostRepository extends JpaRepository<PostEntity, Long> {
+    Optional<PostEntity> findByIdAndIsDeletedFalse(Long id);
+    List<PostEntity> findAllByIsDeletedFalse();
+    boolean existsByIdAndIsDeletedFalse(Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select e from PostEntity e where e.id = :id")
+    @Query("select e from PostEntity e where e.id = :id and e.isDeleted = false")
     Optional<PostEntity> findLockedById(@Param("id") Long id);
 
 

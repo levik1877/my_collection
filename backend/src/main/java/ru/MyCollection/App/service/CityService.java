@@ -1,4 +1,6 @@
 package ru.MyCollection.App.service;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
@@ -21,7 +23,7 @@ public class CityService {
 
     @Transactional(readOnly = true)
     public List<CityDto> findAllCities() {
-        return repository.findAll().stream().map(this::toDto).toList();
+        return repository.findAllByIsDeletedFalse().stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -34,7 +36,7 @@ public class CityService {
 
         var entityToSave = new CityEntity(
                 null,
-                countryRepository.findById(cityToCreate.getCountry().getId())
+                countryRepository.findByIdAndIsDeletedFalse(cityToCreate.getCountry().getId())
                         .orElseThrow(() -> new EntityNotFoundException(
                                 "Not found country by id = " + cityToCreate.getCountry().getId()
                         )),
@@ -53,7 +55,7 @@ public class CityService {
 
         var cityToSave = new CityEntity(
                 cityEntity.getId(),
-                countryRepository.findById(cityToUpdate.getCountry().getId())
+                countryRepository.findByIdAndIsDeletedFalse(cityToUpdate.getCountry().getId())
                         .orElseThrow(() -> new EntityNotFoundException(
                                 "Not found country by id = " + cityToUpdate.getCountry().getId()
                         )),
@@ -74,7 +76,7 @@ public class CityService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public CityDto finalDeleteCityById(Long id) {
-        var cityEntity = getCity(id);
+        var cityEntity = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         repository.delete(cityEntity);
         return toDto(cityEntity);
     }
@@ -83,7 +85,7 @@ public class CityService {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Not found city by id = " + id
                 ));

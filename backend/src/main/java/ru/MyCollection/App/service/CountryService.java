@@ -1,4 +1,6 @@
 package ru.MyCollection.App.service;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
@@ -21,7 +23,7 @@ public class CountryService {
 
     @Transactional(readOnly = true)
     public List<CountryDto> findAllCountries() {
-        return repository.findAll().stream().map(this::toDto).toList();
+        return repository.findAllByIsDeletedFalse().stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -39,7 +41,7 @@ public class CountryService {
                 null,
                 countryToCreate.getName(),
                 countryToCreate.getIconFile() == null ? null :
-                        uploadedFileRepository.findById(countryToCreate.getIconFile().getId())
+                        uploadedFileRepository.findByIdAndIsDeletedFalse(countryToCreate.getIconFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
                                         "Not found file by id = " + countryToCreate.getIconFile().getId()
                                 )),
@@ -63,7 +65,7 @@ public class CountryService {
                 countryEntity.getId(),
                 countryToUpdate.getName(),
                 countryToUpdate.getIconFile() == null ? null :
-                        uploadedFileRepository.findById(countryToUpdate.getIconFile().getId())
+                        uploadedFileRepository.findByIdAndIsDeletedFalse(countryToUpdate.getIconFile().getId())
                                 .orElseThrow(() -> new EntityNotFoundException(
                                         "Not found file by id = " + countryToUpdate.getIconFile().getId()
                                 )),
@@ -83,7 +85,7 @@ public class CountryService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public CountryDto finalDeleteCountryById(Long id) {
-        var countryEntity = getCountry(id);
+        var countryEntity = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         repository.delete(countryEntity);
         return toDto(countryEntity);
     }
@@ -92,7 +94,7 @@ public class CountryService {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Not found country by id = " + id
                 ));

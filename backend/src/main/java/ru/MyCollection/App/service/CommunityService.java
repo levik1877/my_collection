@@ -31,7 +31,7 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public Optional<CommunityEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     public CommunityEntity createProfileCommunity(String publicName, Long ownerId) {
@@ -42,7 +42,7 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public List<CommunityDto> findAll(String username, Long tagId) {
-        return repository.findAll().stream()
+        return repository.findAllByIsDeletedFalse().stream()
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .filter(c -> tagId == null || c.getTags().stream().anyMatch(t -> tagId.equals(t.getId()) && !Boolean.TRUE.equals(t.getIsDeleted())))
                 .map(this::toDto).toList();
@@ -123,7 +123,7 @@ public class CommunityService {
         if (id == null) {
             throw new IllegalArgumentException("ID is required");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Community not found"));
     }

@@ -32,7 +32,7 @@ public class LocationController {
     @PreAuthorize("isAuthenticated()")
     @Transactional
     public ResponseEntity<LocationOptionDto> resolve(@RequestBody LocationInputDto input) {
-        var city = cities.findById(input.getCityId() == null ? -1L : input.getCityId())
+        var city = cities.findByIdAndIsDeletedFalse(input.getCityId() == null ? -1L : input.getCityId())
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) && !Boolean.TRUE.equals(value.getCountry().getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid city"));
         var country = city.getCountry();
@@ -49,7 +49,7 @@ public class LocationController {
     @GetMapping("/locations")
     @Transactional(readOnly = true)
     public ResponseEntity<List<LocationOptionDto>> list() {
-        return ResponseEntity.status(HttpStatus.OK).body(cities.findAll().stream()
+        return ResponseEntity.status(HttpStatus.OK).body(cities.findAllByIsDeletedFalse().stream()
                 .filter(value -> !Boolean.TRUE.equals(value.getCountry().getIsDeleted()) &&
                         !Boolean.TRUE.equals(value.getIsDeleted()))
                 .map(value -> new LocationOptionDto(

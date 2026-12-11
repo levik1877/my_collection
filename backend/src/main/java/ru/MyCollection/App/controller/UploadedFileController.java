@@ -39,7 +39,7 @@ public class UploadedFileController {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        var uploader = userRepository.findByUsername(principal.getName())
+        var uploader = userRepository.findByUsernameAndIsDeletedFalse(principal.getName())
                 .filter(user -> !Boolean.TRUE.equals(user.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED, "User not found or deleted"

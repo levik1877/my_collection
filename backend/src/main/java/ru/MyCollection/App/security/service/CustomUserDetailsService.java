@@ -28,7 +28,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
 
     public UserEntity findByUsername(String username) {
-        return userRepository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException(
+        return userRepository.findByUsernameAndIsDeletedFalse(username).orElseThrow(() -> new UsernameNotFoundException(
                 "Not found user by username = " + username
         ));
     }

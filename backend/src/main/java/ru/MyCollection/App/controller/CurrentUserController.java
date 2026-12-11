@@ -26,7 +26,7 @@ public class CurrentUserController {
     @PreAuthorize("isAuthenticated()")
     @Transactional(readOnly = true)
     public ResponseEntity<ProfileDto> currentUser(Principal principal) {
-        var user = users.findByUsername(principal.getName())
+        var user = users.findByUsernameAndIsDeletedFalse(principal.getName())
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 

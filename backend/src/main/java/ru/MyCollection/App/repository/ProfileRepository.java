@@ -1,4 +1,5 @@
 package ru.MyCollection.App.repository;
+import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -9,6 +10,10 @@ import ru.MyCollection.App.model.ProfileEntity;
 import java.util.Optional;
 
 public interface ProfileRepository  extends JpaRepository<ProfileEntity, Long> {
+    Optional<ProfileEntity> findByIdAndIsDeletedFalse(Long id);
+    List<ProfileEntity> findAllByIsDeletedFalse();
+    boolean existsByIdAndIsDeletedFalse(Long id);
+
     @Query("""
             select p from ProfileEntity p where p.isDeleted = false and p.owner.isDeleted = false
             and (locate(lower(:search), lower(p.publicName)) > 0 or locate(lower(:search), lower(p.owner.username)) > 0)

@@ -27,14 +27,14 @@ public class CommentReportService {
 
     @Transactional(readOnly = true)
     public Optional<CommentReportEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'MODERATOR')")
     @Transactional(readOnly = true)
     public List<CommentReportDto> findAll(String username) {
         var user = userService.getActiveUser(username);
-        return repository.findAll().stream()
+        return repository.findAllByIsDeletedFalse().stream()
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .map(this::toDto).toList();
     }
@@ -108,7 +108,7 @@ public class CommentReportService {
         if (id == null) {
             throw new IllegalArgumentException("ID is required");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "CommentReport not found"));
     }

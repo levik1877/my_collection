@@ -1,4 +1,6 @@
 package ru.MyCollection.App.service;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.util.Set;
 import java.util.ArrayList;
@@ -22,7 +24,7 @@ public class TagService {
 
     @Transactional(readOnly = true)
     public List<TagDto> findAllTags() {
-        return repository.findAll().stream().map(this::toDto).toList();
+        return repository.findAllByIsDeletedFalse().stream().map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -36,7 +38,7 @@ public class TagService {
 
     @Transactional(readOnly = true)
     public Optional<TagEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +82,7 @@ public class TagService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public TagDto finalDeleteTagById(Long id) {
-        var tagEntity = getTag(id);
+        var tagEntity = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         repository.delete(tagEntity);
         return toDto(tagEntity);
     }
@@ -89,7 +91,7 @@ public class TagService {
         if (id == null) {
             throw new IllegalArgumentException("Id can't be null");
         }
-        return repository.findById(id)
+        return repository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Not found tag by id = " + id
                 ));
@@ -107,7 +109,7 @@ public class TagService {
         var tags = new ArrayList<TagEntity>();
         if (ids != null) {
             for (var id : ids) {
-                tags.add(repository.findById(id)
+                tags.add(repository.findByIdAndIsDeletedFalse(id)
                         .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                         .orElseThrow(() -> new IllegalArgumentException("Unknown or deleted tag")));
             }
