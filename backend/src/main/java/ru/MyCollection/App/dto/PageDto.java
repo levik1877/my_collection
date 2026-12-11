@@ -1,11 +1,13 @@
 package ru.MyCollection.App.dto;
+
+import java.util.List;
 import lombok.*;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class PageDto<T> {
-    java.util.List<T> content;
+    List<T> content;
     int page;
     int size;
     boolean hasNext;

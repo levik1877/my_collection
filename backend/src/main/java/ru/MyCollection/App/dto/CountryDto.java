@@ -1,5 +1,7 @@
 package ru.MyCollection.App.dto;
 
+import ru.MyCollection.App.exception.ValidationErrorMessage;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -12,8 +14,8 @@ import ru.MyCollection.App.model.UploadedFileEntity;
 @NoArgsConstructor
 public class CountryDto {
     Long id;
-    @NotBlank
-    @Size(max = 255)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(max = 255, message = ValidationErrorMessage.SIZE_MAX)
     String name;
     UploadedFileEntity iconFile;
     Boolean isDeleted;

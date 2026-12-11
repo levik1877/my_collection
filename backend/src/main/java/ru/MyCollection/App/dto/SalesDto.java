@@ -21,4 +21,6 @@ public class SalesDto {
     OffsetDateTime createdAt;
     OffsetDateTime updatedAt;
     List<CatalogResponseDto.ImageDto> images;
+    List<TagDto> tags;
+    String location;
 }

@@ -1,5 +1,7 @@
 package ru.MyCollection.App.dto;
 
+import ru.MyCollection.App.exception.ValidationErrorMessage;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
@@ -13,10 +15,10 @@ import ru.MyCollection.App.model.CountryEntity;
 @NoArgsConstructor
 public class CityDto {
     Long id;
-    @NotNull
+    @NotNull(message = ValidationErrorMessage.NOT_NULL)
     CountryEntity country;
-    @NotBlank
-    @Size(max = 255)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(max = 255, message = ValidationErrorMessage.SIZE_MAX)
     String name;
     Boolean isDeleted;
 }

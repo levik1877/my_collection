@@ -8,17 +8,17 @@ import ru.MyCollection.App.exception.ValidationErrorMessage;
 
 @Data
 public class RegistrationUserDto {
-    @NotBlank(message = ValidationErrorMessage.EMPTY)
-    @Size(min = 3, max = 50)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(min = 3, max = 50, message = ValidationErrorMessage.SIZE_RANGE)
     private String username;
-    @NotBlank(message = ValidationErrorMessage.EMPTY)
-    @Size(min = 8, max = 72)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(min = 8, max = 72, message = ValidationErrorMessage.SIZE_RANGE)
     private String password;
-    @NotBlank(message = ValidationErrorMessage.EMPTY)
-    @Size(min = 8, max = 72)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(min = 8, max = 72, message = ValidationErrorMessage.SIZE_RANGE)
     private String confirmPassword;
-    @Email(message = ValidationErrorMessage.BAD_EMAIL)
-    @NotBlank(message = ValidationErrorMessage.EMPTY)
-    @Size(max = 255)
+    @Email(message = ValidationErrorMessage.INVALID_EMAIL)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(max = 255, message = ValidationErrorMessage.SIZE_MAX)
     private String email;
 }

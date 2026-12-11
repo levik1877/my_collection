@@ -12,4 +12,7 @@ public class PublicProfileDto {
     String avatarUrl;
     String coverUrl;
     Long communityId;
+    Integer reputation;
+    String country;
+    String city;
 }

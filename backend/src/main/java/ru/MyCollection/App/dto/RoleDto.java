@@ -1,5 +1,7 @@
 package ru.MyCollection.App.dto;
 
+import ru.MyCollection.App.exception.ValidationErrorMessage;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -11,8 +13,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class RoleDto {
     Long id;
-    @NotBlank
-    @Size(max = 50)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(max = 50, message = ValidationErrorMessage.SIZE_MAX)
     String name;
     Boolean isDeleted;
 }

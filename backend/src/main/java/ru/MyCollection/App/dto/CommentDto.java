@@ -1,5 +1,9 @@
 package ru.MyCollection.App.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import ru.MyCollection.App.exception.ValidationErrorMessage;
+
 import jakarta.validation.constraints.*;
 import lombok.*;
 import ru.MyCollection.App.model.*;
@@ -12,25 +16,33 @@ import java.util.Collection;
 @NoArgsConstructor
 public class CommentDto {
     Long id;
-    @NotNull
+    @NotNull(message = ValidationErrorMessage.NOT_NULL)
     EntityReferenceDto post;
-    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"email", "passwordHash", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted"})
+    @JsonIgnoreProperties({
+            "email",
+            "passwordHash",
+            "roles",
+            "emailVerifiedAt",
+            "createdAt",
+            "updateAt",
+            "lastLoginAt",
+            "isDeleted"})
     AuthorDto author;
     EntityReferenceDto parent;
-    @NotBlank
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
     String body;
     OffsetDateTime createdAt;
     Long upvoteCount;
     Long downvoteCount;
     Boolean isDeleted;
-    Collection<@NotNull UploadedFileEntity> media;
-    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    Collection<@NotNull(message = ValidationErrorMessage.NOT_NULL) UploadedFileEntity> media;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     Integer myVote;
-    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     Long score;
-    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     Long replyCount;
-    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     Long parentId;
 }
 

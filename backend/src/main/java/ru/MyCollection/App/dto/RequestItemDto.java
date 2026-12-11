@@ -1,4 +1,6 @@
 package ru.MyCollection.App.dto;
+
+import ru.MyCollection.App.exception.ValidationErrorMessage;
 import jakarta.validation.constraints.*;
 import lombok.*;
 import ru.MyCollection.App.model.*;
@@ -9,7 +11,7 @@ import ru.MyCollection.App.model.entityEnums.RequestStatus;
 @NoArgsConstructor
 public class RequestItemDto {
     Long id;
-    @NotNull
+    @NotNull(message = ValidationErrorMessage.NOT_NULL)
     SalesItemEntity salesItem;
     RequestStatus status;
     UserEntity checkerModerator;

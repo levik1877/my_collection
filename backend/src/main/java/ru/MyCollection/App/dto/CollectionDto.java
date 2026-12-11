@@ -1,5 +1,7 @@
 package ru.MyCollection.App.dto;
 
+import ru.MyCollection.App.exception.ValidationErrorMessage;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -20,20 +22,20 @@ import ru.MyCollection.App.model.entityEnums.VisibilityStatus;
 @NoArgsConstructor
 public class CollectionDto {
     Long id;
-    @NotNull
+    @NotNull(message = ValidationErrorMessage.NOT_NULL)
     UserEntity owner;
-    @NotBlank
-    @Size(max = 255)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(max = 255, message = ValidationErrorMessage.SIZE_MAX)
     String name;
     String description;
     UploadedFileEntity coverFile;
-    @NotNull
+    @NotNull(message = ValidationErrorMessage.NOT_NULL)
     VisibilityStatus visibility;
-    @NotNull
+    @NotNull(message = ValidationErrorMessage.NOT_NULL)
     CollectionStatus status;
     LocalDate createdAt;
     LocalDate updatedAt;
-    Collection<@NotNull TagEntity> tags;
+    Collection<@NotNull(message = ValidationErrorMessage.NOT_NULL) TagEntity> tags;
     Long likeCount;
     Boolean isDeleted;
 }

@@ -1,5 +1,8 @@
 package ru.MyCollection.App.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import ru.MyCollection.App.exception.ValidationErrorMessage;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -18,7 +21,7 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class ProfileDto {
     Long id;
-    @NotNull
+    @NotNull(message = ValidationErrorMessage.NOT_NULL)
     @JsonIgnoreProperties({
             "email",
             "roles",
@@ -31,8 +34,8 @@ public class ProfileDto {
             "handler"
     })
     UserEntity owner;
-    @NotBlank
-    @Size(max = 255)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(max = 255, message = ValidationErrorMessage.SIZE_MAX)
     String publicName;
     UploadedFileEntity coverFile;
     UploadedFileEntity avatarFile;
@@ -41,6 +44,6 @@ public class ProfileDto {
     String description;
     LocalDate updateAt;
     Boolean isDeleted;
-    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     Long communityId;
 }

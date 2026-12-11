@@ -7,9 +7,9 @@ import ru.MyCollection.App.exception.ValidationErrorMessage;
 
 @Data
 public class LoginRequestDto {
-    @NotBlank(message = ValidationErrorMessage.EMPTY)
-    @Size(max = 50)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
+    @Size(max = 50, message = ValidationErrorMessage.SIZE_MAX)
     private String username;
-    @NotBlank(message = ValidationErrorMessage.EMPTY)
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
     private String password;
 }

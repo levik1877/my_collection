@@ -21,7 +21,6 @@ public class CatalogResponseDto {
     List<TagDto> tags;
     List<ImageDto> images;
     Long likeCount;
-
     @Data
     @AllArgsConstructor
     @NoArgsConstructor

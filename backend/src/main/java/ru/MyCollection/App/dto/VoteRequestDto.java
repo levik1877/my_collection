@@ -1,12 +1,17 @@
 package ru.MyCollection.App.dto;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import ru.MyCollection.App.exception.ValidationErrorMessage;
 import lombok.*;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class VoteRequestDto {
-    @jakarta.validation.constraints.NotNull
-    @jakarta.validation.constraints.Min(-1)
-    @jakarta.validation.constraints.Max(1)
+    @NotNull(message = ValidationErrorMessage.NOT_NULL)
+    @Min(value = -1, message = ValidationErrorMessage.MIN_VALUE)
+    @Max(value = 1, message = ValidationErrorMessage.MAX_VALUE)
     Integer value;
 }

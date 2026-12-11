@@ -1,5 +1,7 @@
 package ru.MyCollection.App.model;
 
+import ru.MyCollection.App.exception.ValidationErrorMessage;
+
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
@@ -33,7 +35,7 @@ public class PostReportEntity {
     )
     private PostEntity post;
 
-    @NotBlank
+    @NotBlank(message = ValidationErrorMessage.NOT_BLANK)
     @Column(name = "message", columnDefinition = "text", nullable = false)
     private String message;
 
