@@ -3,6 +3,7 @@ package ru.MyCollection.App.model;
 import ru.MyCollection.App.exception.ValidationErrorMessage;
 
 import jakarta.persistence.*;
+import java.time.OffsetDateTime;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -68,5 +69,17 @@ public class PostReportEntity {
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")
     private Boolean isDeleted = false;
+
+    // Nullable only for historical reports whose author was not recorded.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id", updatable = false)
+    @JsonIgnoreProperties({"email", "passwordHash", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted"})
+    private UserEntity author;
+
+    @Column(name = "created_at", updatable = false)
+    private OffsetDateTime createdAt;
+
+    @Column(name = "checked_at")
+    private OffsetDateTime checkedAt;
 }
 

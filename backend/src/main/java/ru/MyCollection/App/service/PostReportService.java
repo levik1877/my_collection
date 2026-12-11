@@ -57,7 +57,7 @@ public class PostReportService {
         }
         var entityToSave = new PostReportEntity(
                 null, linked, request.getMessage(),
-                ReportStatus.PENDING, null, false
+                ReportStatus.PENDING, null, false, user, OffsetDateTime.now(), null
         );
         return toDto(repository.save(entityToSave));
     }
@@ -76,7 +76,11 @@ public class PostReportService {
         var status = request.getStatus() == null ? entity.getStatus() : request.getStatus();
         var entityToSave = new PostReportEntity(
                 entity.getId(), linked, request.getMessage(),
-                status, status == ReportStatus.PENDING ? null : user, entity.getIsDeleted()
+                status, status == ReportStatus.PENDING ? null :
+                        (request.getStatus() == null ? entity.getCheckerModerator() : user), entity.getIsDeleted(),
+                entity.getAuthor(), entity.getCreatedAt(),
+                status == ReportStatus.PENDING ? null :
+                        (request.getStatus() == null ? entity.getCheckedAt() : OffsetDateTime.now())
         );
         return toDto(repository.save(entityToSave));
     }
@@ -125,7 +129,7 @@ public class PostReportService {
                 entity.getMessage(),
                 entity.getStatus(),
                 entity.getCheckerModerator(),
-                entity.getIsDeleted()
+                entity.getIsDeleted(), entity.getAuthor(), entity.getCreatedAt(), entity.getCheckedAt()
         );
     }
 }

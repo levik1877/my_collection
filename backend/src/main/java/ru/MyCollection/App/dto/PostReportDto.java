@@ -1,6 +1,7 @@
 package ru.MyCollection.App.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import ru.MyCollection.App.exception.ValidationErrorMessage;
 
 import jakarta.validation.constraints.*;
@@ -32,5 +33,12 @@ public class PostReportDto {
     })
     UserEntity checkerModerator;
     Boolean isDeleted;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonIgnoreProperties({"email", "passwordHash", "roles", "emailVerifiedAt", "createdAt", "updateAt", "lastLoginAt", "isDeleted"})
+    UserEntity author;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    OffsetDateTime createdAt;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    OffsetDateTime checkedAt;
 }
 
