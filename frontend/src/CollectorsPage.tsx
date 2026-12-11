@@ -14,7 +14,7 @@ export function CollectorsPage(){
   <div className="section-toolbar"><input type="search" className="auto-search" aria-label="Поиск коллекционеров" placeholder="Имя или логин" value={search} onChange={e=>setSearch(e.target.value)}/></div>
   {state.rows.map(profile=><article className="community-row collector-row" key={profile.userId}>
    <span className="collector-avatar">{profile.avatarUrl?<img src={profile.avatarUrl} alt="" loading="lazy"/>:<UserRound aria-hidden="true"/>}</span>
-   <div><h2><Link to={'/users/'+profile.userId}>{profile.publicName||profile.username}</Link></h2><span className="muted">@{profile.username}</span>{profile.description&&<p>{profile.description}</p>}</div>
+   <div><h2><Link to={'/users/'+profile.userId}>{profile.publicName||profile.username}</Link></h2><span className="muted">@{profile.username}</span></div>
   </article>)}
   {state.loading?<p role="status">Загрузка…</p>:state.error?<div role="alert"><p>Не удалось загрузить коллекционеров.</p><button className="button secondary" onClick={state.reload}>Повторить</button></div>:!state.rows.length?<p className="muted">{query?'Коллекционеры не найдены.':'Профилей пока нет.'}</p>:null}
   {state.next&&!state.loading&&!state.error&&<button className="button secondary" onClick={state.more}>Загрузить ещё</button>}

@@ -578,3 +578,36 @@ select:focus, select:focus-visible, select:active { border-radius:var(--r-pill);
 .community-avatar { display:inline-grid; place-items:center; flex:0 0 40px; width:40px; height:40px; border-radius:50%; overflow:hidden; background:var(--surface-2); color:var(--text-2); font-size:14px; font-weight:500; }
 .community-avatar img { width:100%; height:100%; object-fit:cover; }
 .community-name-compact .community-avatar { flex-basis:24px; width:24px; height:24px; font-size:10px; }
+.sale-review-notice { padding:16px; border:1px solid #b42318; border-radius:12px; color:#b42318; margin:12px 0; overflow-wrap:anywhere; } .sale-review-notice .icon-button { float:right; color:inherit; }
+
+.header-brand-note { display:flex; flex-direction:column; gap:3px; max-width:370px; min-width:0; }
+.study-notice { font-size:11px; line-height:1.25; color:var(--text-2); }
+@media(max-width:600px){.header-brand-note{max-width:210px}.study-notice{font-size:10px}.header-inner{height:auto;min-height:var(--header-h)}.header{height:auto}}
+
+.header-inner > .study-notice { flex:0 1 270px; min-width:0; }
+@media(max-width:600px){.header-inner{flex-wrap:wrap;padding-block:8px}.header-inner > .study-notice{flex:1 1 100%;max-width:none;order:3}}
+
+.catalog-description-section { border-top:1px solid var(--line); margin-top:var(--s5); padding-top:var(--s5); }
+
+.catalog-owner-section { border-top:1px solid var(--line); margin-top:var(--s5); padding-top:var(--s5); }
+.catalog-owner-section .collection-owner { font-size:20px; font-weight:600; gap:14px; color:var(--text); }
+.catalog-owner-section .collection-owner > .discussion-avatar { width:52px; height:52px; font-size:18px; }
+
+.nav-item[aria-current="page"] { background:var(--surface); color:var(--text); font-weight:600; }
+
+.detail-sale-price { display:flex; align-items:center; gap:12px; margin-block:16px; flex-wrap:wrap; }
+.detail-sale-price > .sale-mark { position:static; flex-shrink:0; }
+
+.community-row.collector-row { border-top:0; border-bottom:0; }
+.report-table-wrap { overflow-x:auto; margin-top:24px; }
+.report-table { border-collapse:separate; border-spacing:0 8px; width:100%; min-width:850px; text-align:left; }
+.report-table th { font-size:13px; font-weight:500; color:var(--text-2); padding:12px; }
+.report-table td { padding:16px 12px; vertical-align:middle; background:var(--surface); overflow-wrap:anywhere; }
+.report-table td:first-child { min-width:200px; border-radius:12px 0 0 12px; }
+.report-table td:last-child { border-radius:0 12px 12px 0; }
+.report-actions { display:flex; align-items:center; gap:8px; }
+
+.app-shell.moderation-shell { padding-left:calc(max(0px, (100vw - 1680px) / 2) + var(--sidebar-w) + var(--s6)); padding-right:calc(max(0px, (100vw - 1680px) / 2) + var(--s5)); }
+.app-shell.moderation-shell > main { max-width:none; width:100%; }
+@media(max-width:760px){.app-shell.moderation-shell { padding-left:var(--s4); padding-right:var(--s4); }}
+.post-page .discussion-post:hover { background-color:var(--bg); }
