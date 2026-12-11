@@ -3,6 +3,8 @@ package ru.MyCollection.App.service;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import lombok.AllArgsConstructor;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,7 @@ import java.util.Optional;
 @AllArgsConstructor
 public class RequestCollectionService {
     private final RequestCollectionRepository repository;
+    private final EntityManager entityManager;
     private final SalesCollectionService salesCollectionService;
     private final UserService userService;
 
@@ -64,15 +67,16 @@ public class RequestCollectionService {
         if (!isStaff(user) && !linked.getCollection().getOwner().getId().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        if (repository.existsBySalesCollectionId(linked.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Record already exists, including soft-deleted records");
+        entityManager.refresh(linked, LockModeType.PESSIMISTIC_WRITE);
+        if (repository.existsBySalesCollectionIdAndStatusAndIsDeletedFalse(linked.getId(), RequestStatus.PENDING)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A pending request already exists");
         }
         linked.setStatus(SalesStatus.PENDING);
         linked.setUpdatedAt(OffsetDateTime.now());
         var entityToSave = new RequestCollectionEntity(
                 null, linked,
                 RequestStatus.PENDING, null,
-                false
+                false, OffsetDateTime.now(), null, null
         );
         return toDto(repository.save(entityToSave));
     }
@@ -100,7 +104,9 @@ public class RequestCollectionService {
         var entityToSave = new RequestCollectionEntity(
                 entity.getId(), entity.getSalesCollection(),
                 status, status == RequestStatus.PENDING ? null : user,
-                entity.getIsDeleted()
+                entity.getIsDeleted(), entity.getCreateAt(),
+                status == RequestStatus.PENDING ? null : OffsetDateTime.now(),
+                status == RequestStatus.PENDING ? null : request.getCheckedMessage()
         );
         return toDto(repository.save(entityToSave));
     }
@@ -149,7 +155,7 @@ public class RequestCollectionService {
         return new RequestCollectionDto(
                 entity.getId(), entity.getSalesCollection(),
                 entity.getStatus(), entity.getCheckerModerator(),
-                entity.getIsDeleted()
+                entity.getIsDeleted(), entity.getCreateAt(), entity.getCheckedAt(), entity.getCheckedMessage()
         );
     }
 }

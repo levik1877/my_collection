@@ -1,6 +1,7 @@
 package ru.MyCollection.App.model;
 
 import jakarta.persistence.*;
+import java.time.OffsetDateTime;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -21,11 +22,10 @@ public class RequestCollectionEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "sales_collection_id",
             nullable = false,
-            unique = true,
             foreignKey = @ForeignKey(
                     name = "fk_sales_collection_sales_collection_id",
                     options = ForeignKeyOptions.CASCADE_UPDATE_RESTRICT_DELETE
@@ -52,5 +52,14 @@ public class RequestCollectionEntity {
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")
     private Boolean isDeleted = false;
+
+    @Column(name = "create_at", nullable = false, updatable = false)
+    private OffsetDateTime createAt;
+
+    @Column(name = "checked_at")
+    private OffsetDateTime checkedAt;
+
+    @Column(name = "checked_message", length = 4000)
+    private String checkedMessage;
 }
 
