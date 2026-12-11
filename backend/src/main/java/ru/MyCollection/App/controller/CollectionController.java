@@ -20,12 +20,16 @@ public class CollectionController {
     private final ItemService itemService;
 
     @GetMapping
-    public ResponseEntity<List<CatalogResponseDto>> findCollections(
-            @RequestParam(required = false) Long ownerId,
-            Principal principal
-    ) {
+    public ResponseEntity<List<CatalogResponseDto>> findCollections() {
         return ResponseEntity.status(HttpStatus.OK)
-                .body(collectionService.findCollections(ownerId, principal == null ? null : principal.getName()));
+                .body(collectionService.findPublicCollections(null));
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<CatalogResponseDto>> findMyCollections(Principal principal) {
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(collectionService.findMyCollections(principal.getName()));
     }
 
     @GetMapping("/{id}")
@@ -39,11 +43,10 @@ public class CollectionController {
 
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<CatalogResponseDto>> findUserCollections(
-            @PathVariable Long userId,
-            Principal principal
+            @PathVariable Long userId
     ) {
         return ResponseEntity.status(HttpStatus.OK)
-                .body(collectionService.findCollections(userId, principal == null ? null : principal.getName()));
+                .body(collectionService.findPublicCollections(userId));
     }
 
     @GetMapping("/{id}/items")

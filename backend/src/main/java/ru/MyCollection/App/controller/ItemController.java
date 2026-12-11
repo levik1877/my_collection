@@ -1,5 +1,7 @@
 package ru.MyCollection.App.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,22 @@ import java.security.Principal;
 @RequestMapping("/items")
 public class ItemController {
     private final ItemService itemService;
+
+    @GetMapping
+    public ResponseEntity<List<CatalogResponseDto>> findItems() {
+        return ResponseEntity.status(HttpStatus.OK).body(itemService.findPublicItems(null));
+    }
+
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<CatalogResponseDto>> findUserItems(@PathVariable Long userId) {
+        return ResponseEntity.status(HttpStatus.OK).body(itemService.findPublicItems(userId));
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<CatalogResponseDto>> findMyItems(Principal principal) {
+        return ResponseEntity.status(HttpStatus.OK).body(itemService.findMyItems(principal.getName()));
+    }
 
 
     @GetMapping("/{id}")

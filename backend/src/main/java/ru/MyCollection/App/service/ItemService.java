@@ -1,5 +1,7 @@
 package ru.MyCollection.App.service;
 
+import java.util.stream.Collectors;
+
 import ru.MyCollection.App.dto.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -33,6 +35,31 @@ public class ItemService {
     @Transactional(readOnly = true)
     public List<ItemDto> findAllItems() {
         return repository.findAll().stream().map(this::toDto).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CatalogResponseDto> findPublicItems(Long ownerId) {
+        var publicCollectionIds = collectionService.findPublicCollections(null).stream()
+                .map(CatalogResponseDto::getId).collect(Collectors.toSet());
+        return findAllItems().stream()
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .filter(value -> !Boolean.TRUE.equals(value.getUser().getIsDeleted()))
+                .filter(value -> ownerId == null || value.getUser().getId().equals(ownerId))
+                .filter(value -> publicCollectionIds.contains(value.getCollectionId().getId()))
+                .filter(value -> value.getVisibility() == VisibilityStatus.PUBLIC)
+                .map(this::toResponseDto).toList();
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    public List<CatalogResponseDto> findMyItems(String username) {
+        var owner = userService.getActiveUser(username);
+        return findAllItems().stream()
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .filter(value -> value.getUser().getId().equals(owner.getId()))
+                .filter(value -> !Boolean.TRUE.equals(value.getCollectionId().getIsDeleted()))
+                .filter(value -> !Boolean.TRUE.equals(value.getCollectionId().getOwner().getIsDeleted()))
+                .map(this::toResponseDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +103,7 @@ public class ItemService {
         var collection = collectionService.getActiveCollection(item.getCollectionId().getId());
         if (!collectionService.canRead(collection, viewer) ||
                 !(viewer != null && item.getUser().getId().equals(viewer.getId()) ||
-                        item.getVisibility() == VisibilityStatus.PUBLIC && item.getStatus() == ItemStatus.APPROVED)) {
+                        item.getVisibility() == VisibilityStatus.PUBLIC)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found");
         }
         return toResponseDto(toDto(item));
@@ -120,7 +147,7 @@ public class ItemService {
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .filter(value -> !Boolean.TRUE.equals(value.getUser().getIsDeleted()))
                 .filter(value -> viewer != null && value.getUser().getId().equals(viewer.getId()) ||
-                        value.getVisibility() == VisibilityStatus.PUBLIC && value.getStatus() == ItemStatus.APPROVED)
+                        value.getVisibility() == VisibilityStatus.PUBLIC)
                 .map(this::toResponseDto).toList();
     }
 
@@ -248,7 +275,7 @@ public class ItemService {
         if (Boolean.TRUE.equals(entity.getIsDeleted()) || Boolean.TRUE.equals(entity.getUser().getIsDeleted()) ||
                 !collectionService.canRead(collection, viewer) ||
                 !(entity.getUser().getId().equals(viewer.getId()) ||
-                        entity.getVisibility() == VisibilityStatus.PUBLIC && entity.getStatus() == ItemStatus.APPROVED)) {
+                        entity.getVisibility() == VisibilityStatus.PUBLIC)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found");
         }
         var count = entity.getLikeCount() == null ? 0L : entity.getLikeCount();
@@ -266,7 +293,7 @@ public class ItemService {
         if (Boolean.TRUE.equals(entity.getIsDeleted()) || Boolean.TRUE.equals(entity.getUser().getIsDeleted()) ||
                 !collectionService.canRead(collection, viewer) ||
                 !(entity.getUser().getId().equals(viewer.getId()) ||
-                        entity.getVisibility() == VisibilityStatus.PUBLIC && entity.getStatus() == ItemStatus.APPROVED)) {
+                        entity.getVisibility() == VisibilityStatus.PUBLIC)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found");
         }
         var count = entity.getLikeCount() == null ? 0L : entity.getLikeCount();

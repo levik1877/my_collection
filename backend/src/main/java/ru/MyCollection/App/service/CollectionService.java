@@ -88,13 +88,22 @@ public class CollectionService {
     }
 
     @Transactional(readOnly = true)
-    public List<CatalogResponseDto> findCollections(Long ownerId, String username) {
-        var viewer = username == null ? null : userService.getActiveUser(username);
+    public List<CatalogResponseDto> findPublicCollections(Long ownerId) {
         return findAllCollections().stream()
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
                 .filter(value -> !Boolean.TRUE.equals(value.getOwner().getIsDeleted()))
                 .filter(value -> ownerId == null || value.getOwner().getId().equals(ownerId))
-                .filter(value -> canRead(value, viewer))
+                .filter(value -> canRead(value, null))
+                .map(this::toResponseDto).toList();
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    public List<CatalogResponseDto> findMyCollections(String username) {
+        var owner = userService.getActiveUser(username);
+        return findAllCollections().stream()
+                .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .filter(value -> value.getOwner().getId().equals(owner.getId()))
                 .map(this::toResponseDto).toList();
     }
 
