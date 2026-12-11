@@ -1,5 +1,9 @@
 package ru.MyCollection.App.service;
 
+import ru.MyCollection.App.dto.TagDto;
+
+import org.springframework.dao.DataIntegrityViolationException;
+
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,9 +42,23 @@ public class SalesItemService {
                         .forEach(file -> images.add(new CatalogResponseDto.ImageDto(file.getId(), file.getUri())));
             }
             return new SalesDto(
-                    sale.getId(), "ITEM", object.getId(), object.getUser().getId(),
-                    object.getName(), object.getDescription(), sale.getPrice(),
-                    sale.getCreatedAt(), sale.getUpdatedAt(), images
+                    sale.getId(),
+                    "ITEM",
+                    object.getId(),
+                    object.getUser().getId(),
+                    object.getName(),
+                    object.getDescription(),
+                    sale.getPrice(),
+                    sale.getCreatedAt(),
+                    sale.getUpdatedAt(),
+                    images,
+                    object.getTags().stream().filter(t -> !Boolean.TRUE.equals(t.getIsDeleted()))
+                            .map(t -> new TagDto(
+                                    t.getId(),
+                                    t.getName(),
+                                    false
+                            )).toList(),
+                    sale.getLocation()
             );
         }).toList();
     }
@@ -89,7 +107,7 @@ public class SalesItemService {
                 null, linked,
                 request.getPrice(), OffsetDateTime.now(), null,
                 SalesStatus.PENDING,
-                false
+                false, request.getLocation()
         );
         return toDto(repository.save(entityToSave));
     }
@@ -107,7 +125,7 @@ public class SalesItemService {
                 entity.getId(), entity.getItem(),
                 request.getPrice(), entity.getCreatedAt(), OffsetDateTime.now(),
                 entity.getStatus(),
-                entity.getIsDeleted()
+                entity.getIsDeleted(), request.getLocation() == null ? entity.getLocation() : request.getLocation()
         );
         return toDto(repository.save(entityToSave));
     }
@@ -131,7 +149,7 @@ public class SalesItemService {
         try {
             repository.delete(entity);
             repository.flush();
-        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+        } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Record is still referenced", exception);
         }
         return result;
@@ -154,7 +172,7 @@ public class SalesItemService {
                 entity.getId(), entity.getItem(),
                 entity.getPrice(), entity.getCreatedAt(), entity.getUpdatedAt(),
                 entity.getStatus(),
-                entity.getIsDeleted()
+                entity.getIsDeleted(), entity.getLocation()
         );
     }
 }

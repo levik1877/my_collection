@@ -53,5 +53,8 @@ public class SalesItemEntity {
     @Column(name = "is_deleted", nullable = false)
     @ColumnDefault("false")
     private Boolean isDeleted = false;
+
+    @Column(name = "location", length = 1000)
+    private String location;
 }
 

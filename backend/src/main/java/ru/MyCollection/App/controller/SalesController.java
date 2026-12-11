@@ -1,5 +1,7 @@
 package ru.MyCollection.App.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,11 +23,11 @@ public class SalesController {
     private final SalesItemService salesItemService;
 
     @GetMapping
-    public ResponseEntity<List<SalesDto>> findAllApproved() {
+    public ResponseEntity<List<SalesDto>> findAllApproved(@RequestParam(required = false) Long tagId) {
         var sales = Stream.concat(
                 salesCollectionService.findApprovedAdvertisements().stream(),
                 salesItemService.findApprovedAdvertisements().stream()
-        ).sorted(Comparator.comparing(SalesDto::getCreatedAt).reversed()
+        ).filter(sale -> tagId == null || sale.getTags().stream().anyMatch(t -> tagId.equals(t.getId()))).sorted(Comparator.comparing(SalesDto::getCreatedAt).reversed()
                 .thenComparing(SalesDto::getType)
                 .thenComparing(SalesDto::getId, Comparator.reverseOrder())).toList();
         return ResponseEntity.status(HttpStatus.OK).body(sales);
