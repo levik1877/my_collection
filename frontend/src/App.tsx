@@ -14,7 +14,7 @@ import { AuthPage, ProfilePage } from './AccountPages'
 import { ProfileSetupPage } from './ProfileSetupPage'
 
 const categoryIcons = [Coins, Stamp, Disc3, BookOpen, Camera, Palette]
-export function Brand() { return <Link className="brand" to="/" aria-label="MyCollection — на главную"><span className="brand-mark"><Layers3 size={23}/></span><span>My<span className="brand-light">Collection</span></span></Link> }
+export function Brand() { return <Link className="brand" to="/" aria-label="MyCollection — на главную"><span>My<span className="brand-light">Collection</span></span></Link> }
 function Header({ onMenu }: { onMenu: () => void }) {
   const { token } = useAuth()
   const [params] = useSearchParams()

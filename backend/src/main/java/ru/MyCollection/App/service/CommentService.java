@@ -1,5 +1,11 @@
 package ru.MyCollection.App.service;
 
+import ru.MyCollection.App.repository.CommentVoteRepository;
+
+import java.util.Objects;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,7 +26,7 @@ import java.util.ArrayList;
 @AllArgsConstructor
 public class CommentService {
     private final CommentRepository repository;
-    private final ru.MyCollection.App.repository.CommentVoteRepository voteRepository;
+    private final CommentVoteRepository voteRepository;
     private final ProfileService profileService;
     private final UserService userService;
     private final UploadedFileService uploadedFileService;
@@ -47,7 +53,7 @@ public class CommentService {
             }
         }
         var result = repository.findFeed(postId, parentId,
-                org.springframework.data.domain.PageRequest.of(page, size));
+                PageRequest.of(page, size));
         return new PageDto<>(result.getContent().stream().map(value -> toDto(value, username)).toList(),
                 page, size, result.hasNext());
     }
@@ -86,7 +92,7 @@ public class CommentService {
         }
         var post = postService.getReadable(request.getPost().getId(), username);
         if (!entity.getPost().getId().equals(post.getId()) ||
-                !java.util.Objects.equals(entity.getParent() == null ? null : entity.getParent().getId(),
+                !Objects.equals(entity.getParent() == null ? null : entity.getParent().getId(),
                         request.getParent() == null ? null : request.getParent().getId())) {
             throw new IllegalArgumentException("Post and parent cannot be changed");
         }
@@ -120,7 +126,7 @@ public class CommentService {
             voteRepository.flush();
             repository.delete(entity);
             repository.flush();
-        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+        } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Record is still referenced", exception);
         }
         return result;

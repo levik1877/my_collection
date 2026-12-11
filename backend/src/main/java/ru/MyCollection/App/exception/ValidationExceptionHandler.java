@@ -1,5 +1,7 @@
 package ru.MyCollection.App.exception;
 
+import org.springframework.validation.FieldError;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
@@ -28,7 +30,7 @@ public class ValidationExceptionHandler {
                 .getAllErrors()
                 .stream()
                 .map(error -> {
-                    if (error instanceof org.springframework.validation.FieldError fieldError) {
+                    if (error instanceof FieldError fieldError) {
                         return fieldError.getField() + ": " + fieldError.getDefaultMessage();
                     }
 

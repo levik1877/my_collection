@@ -125,10 +125,10 @@ select:hover { border-color: var(--line-strong); }
 .profile-tabs button:hover { color: var(--text); border-color: #8f8f8f; }
 .profile-tabs button[aria-selected=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-/* Photo cards: borders appear on hover (accepted in the chart). */
-.panel { border: 1px solid transparent; border-radius: var(--r-box); background: var(--bg); transition: border-color .15s; }
-@media (hover: hover) { .panel:hover { border-color: var(--line-strong); } }
-.panel:focus-within { border-color: var(--line-strong); }
+/* Cards use a subtle background transition on hover. */
+.panel { border: 1px solid transparent; border-radius: var(--r-box); background: var(--bg); transition: background-color .2s ease; }
+@media (hover: hover) { .panel:hover { background-color: var(--surface); } }
+.panel:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* Media */
 .photo-gallery { min-width: 0; width: 100%; }
@@ -205,7 +205,7 @@ select:hover { border-color: var(--line-strong); }
 .catalog-tags { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: var(--s2) 0; font-size: 14px; color: var(--text-2); }
 .collection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin: var(--s4) 0; }
 .catalog-editor { margin: 0 0 var(--s5); padding: var(--s5); border: 1px solid var(--line-strong); border-radius: var(--r-box); }
-.catalog-editor:hover { border-color: var(--line-strong); }
+.catalog-editor:hover { border-color: transparent; }
 .catalog-editor h2 { margin-bottom: 20px; }
 .catalog-editor fieldset > .button, .catalog-editor > .button, .catalog-editor fieldset > .button + .button { margin-right: var(--s2); margin-top: var(--s2); }
 .catalog-editor .collection-actions { gap: 4px; margin: 0 0 var(--s3); }
@@ -294,7 +294,7 @@ select:hover { border-color: var(--line-strong); }
 .report-dialog .button { margin-right: var(--s2); }
 
 /* Communities */
-.community-row { position: relative; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.community-row { transition: background-color .2s ease; position: relative; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .section-toolbar + .community-row, .catalog-editor + .community-row { border-top: 1px solid var(--line); }
 .community-row h2 { font-size: 19px; }
 .community-row h2 a::after { content: ''; position: absolute; inset: 0; }
@@ -450,7 +450,7 @@ fieldset:disabled .image-picker-label { cursor: default; }
 .market-card p { font-size: 14px; color: var(--text-2); }
 .market-card p strong { display: block; margin: 2px 0 var(--s3); font-size: 22px; font-weight: 600; color: var(--text); }
 .publish-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5); margin-bottom: var(--s6); padding: var(--s5) 0; border-block: 1px solid var(--line); border-radius: 0; }
-.publish-options:hover { border-color: var(--line); }
+.publish-options:hover { border-color: transparent; }
 .publish-options svg { color: var(--text-2); }
 .publish-options h3 { margin: var(--s3) 0 4px; }
 .publish-options p { margin-bottom: var(--s2); font-size: 15px; color: var(--text-2); }
@@ -545,3 +545,36 @@ fieldset:disabled .image-picker-label { cursor: default; }
 .collector-avatar img { width:100%; height:100%; object-fit:cover; }
 .collector-row p { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 img.sale-card-photo { display:block; object-fit:cover; }
+.collection-cover,.item-cover { position:relative; } .sale-mark { position:absolute; left:12px; top:12px; z-index:3; display:grid; place-items:center; width:40px; height:40px; border-radius:999px; background:#26834a; color:white; pointer-events:none; }
+.profile-materials { border-top:1px solid var(--line); margin-top:var(--s5); padding-top:var(--s5); }
+select:focus, select:focus-visible, select:active { border-radius:var(--r-pill); }
+@supports (appearance:base-select) {
+ select, select::picker(select) { appearance:base-select; }
+ select { background-image:none; }
+ select::picker(select) { border:1px solid var(--line); border-radius:16px; padding:6px; background:var(--bg); color:var(--text); box-shadow:0 8px 24px #00000014; }
+ select option { padding:10px 14px; border-radius:10px; cursor:pointer; }
+ select option:hover, select option:focus { background:var(--surface); }
+ select option:checked { background:var(--ink); color:#fff; }
+}
+.section-toolbar, .filter-pills, .feed-controls { border-bottom:1px solid var(--line); padding-bottom:var(--s4); margin-bottom:var(--s5); }
+.section-toolbar .filter-pills { border-bottom:0; margin-bottom:0; padding-bottom:0; }
+.post-reports { margin:var(--s5) 0; padding-bottom:var(--s5); border-bottom:1px solid var(--line); }
+.discussion-post h2 a:hover { text-decoration:none; }
+.markdown-editor { min-width:0; margin:16px 0; }
+.markdown-tools { display:flex; flex-wrap:wrap; gap:4px; padding:8px 0; }
+.markdown-tools button:hover { background:var(--surface); }
+.markdown-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.markdown-columns textarea { width:100%; min-width:0; padding:16px; border:0; border-radius:0; resize:vertical; background:var(--surface); font:inherit; min-height:280px; }
+.markdown-preview { padding:16px; min-width:0; overflow-wrap:anywhere; overflow:auto; border-left:1px solid var(--line); }
+@media(max-width:600px){.markdown-columns{grid-template-columns:1fr}.markdown-preview{border-left:0;border-top:1px solid var(--line);min-height:160px}}
+
+@media (hover:hover) { .community-row:hover { background-color:var(--surface); } }
+
+.community-row.community-list-row { border-top:0; border-bottom:0; }
+
+.collection-ownership { display:inline-flex; align-items:center; gap:12px; flex-wrap:wrap; }
+
+.community-name { display:inline-flex; align-items:center; gap:12px; min-width:0; }
+.community-avatar { display:inline-grid; place-items:center; flex:0 0 40px; width:40px; height:40px; border-radius:50%; overflow:hidden; background:var(--surface-2); color:var(--text-2); font-size:14px; font-weight:500; }
+.community-avatar img { width:100%; height:100%; object-fit:cover; }
+.community-name-compact .community-avatar { flex-basis:24px; width:24px; height:24px; font-size:10px; }

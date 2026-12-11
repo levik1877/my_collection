@@ -1,9 +1,12 @@
 package ru.MyCollection.App.repository;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import ru.MyCollection.App.model.SalesItemEntity;
 
+import java.util.List;
+
 public interface SalesItemRepository extends JpaRepository<SalesItemEntity, Long> {
-    @org.springframework.data.jpa.repository.Query("""
+    @Query("""
             select s from SalesItemEntity s where s.isDeleted = false
             and s.item.isDeleted = false and s.item.user.isDeleted = false
             and s.item.collectionId.isDeleted = false
@@ -11,7 +14,7 @@ public interface SalesItemRepository extends JpaRepository<SalesItemEntity, Long
             and s.status = ru.MyCollection.App.model.entityEnums.SalesStatus.APPROVED
             order by s.createdAt desc, s.id desc
             """)
-    java.util.List<SalesItemEntity> findApprovedAdvertisements();
+    List<SalesItemEntity> findApprovedAdvertisements();
     boolean existsByItemId(Long id);
 }
 

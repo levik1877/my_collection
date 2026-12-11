@@ -1,3 +1,4 @@
+import {MarkdownEditor, RichText} from './MarkdownEditor'
 import { PhotoGallery } from './PhotoGallery'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -146,7 +147,7 @@ export function ProfileSetupPage({ edit = false }: { edit?: boolean }) {
           <p className="field-hint image-hint">Изображения необязательны. JPG или PNG, до 10 МБ каждое.</p>
         </div>
         <label className="field"><span>Публичное имя</span><input name="publicName" value={publicName} onChange={e => setPublicName(e.target.value)} maxLength={255} required autoComplete="nickname" placeholder="Как вас называть?"/></label>
-        <label className="field"><span>О себе и своих увлечениях <small>необязательно</small></span><textarea name="description" rows={4} maxLength={4000} value={description} onChange={e => setDescription(e.target.value)} placeholder="Что вы коллекционируете? С чего всё началось?"/></label>
+        <MarkdownEditor name="description" label="О себе и своих увлечениях" maxLength={4000} value={description} onChange={setDescription}/>
         <div className="location-fields">
           <label className="field"><span>Страна <small>необязательно</small></span><div className="select-wrap"><select name="country" value={country} disabled={locationsLoading || !locations.length} onChange={e => { setCountry(e.target.value); setLocationId(''); setLocationChanged(true) }}>
             {!edit || !auth.account?.profile?.locationId ? <option value="">Не указывать</option> : null}{[...new Set(locations.map(value => value.country))].map(value => <option key={value} value={value}>{value}</option>)}

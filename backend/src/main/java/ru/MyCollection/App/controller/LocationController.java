@@ -1,5 +1,11 @@
 package ru.MyCollection.App.controller;
 
+import ru.MyCollection.App.model.LocationEntity;
+import ru.MyCollection.App.repository.CityRepository;
+import ru.MyCollection.App.repository.CountryRepository;
+
+import org.springframework.web.server.ResponseStatusException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import lombok.RequiredArgsConstructor;
@@ -19,8 +25,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LocationController {
     private final LocationRepository locations;
-    private final ru.MyCollection.App.repository.CountryRepository countries;
-    private final ru.MyCollection.App.repository.CityRepository cities;
+    private final CountryRepository countries;
+    private final CityRepository cities;
 
     @PostMapping("/locations")
     @PreAuthorize("isAuthenticated()")
@@ -28,10 +34,10 @@ public class LocationController {
     public ResponseEntity<LocationOptionDto> resolve(@RequestBody LocationInputDto input) {
         var city = cities.findById(input.getCityId() == null ? -1L : input.getCityId())
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) && !Boolean.TRUE.equals(value.getCountry().getIsDeleted()))
-                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid city"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid city"));
         var country = city.getCountry();
         var location = locations.findFirstByCountryIdAndCityId(country.getId(), city.getId())
-                .orElseGet(() -> locations.save(new ru.MyCollection.App.model.LocationEntity(null, country, city)));
+                .orElseGet(() -> locations.save(new LocationEntity(null, country, city)));
 
         return ResponseEntity.status(HttpStatus.OK).body(new LocationOptionDto(
                 location.getId(),

@@ -1,5 +1,8 @@
 package ru.MyCollection.App.security.config;
 
+import java.util.List;
+import org.springframework.http.HttpMethod;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,7 +38,7 @@ public class SecurityConfig {
                 .cors(httpSecurityCorsConfigurer ->
                         httpSecurityCorsConfigurer.configurationSource(request -> {
                             var cors = new CorsConfiguration().applyPermitDefaultValues();
-                            cors.setAllowedMethods(java.util.List.of("GET", "HEAD", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
+                            cors.setAllowedMethods(List.of("GET", "HEAD", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
                             return cors;
                         })
                 )
@@ -46,7 +49,7 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                        .requestMatchers(HttpMethod.GET,
                                 "/posts", "/posts/**", "/comments", "/comments/**",
                                 "/communities", "/communities/**").permitAll()
                         .requestMatchers("/posts", "/posts/**", "/comments", "/comments/**",

@@ -1,5 +1,7 @@
 package ru.MyCollection.App.model;
 
+import java.util.Collection;
+
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
@@ -89,6 +91,6 @@ public class CommentEntity {
             inverseJoinColumns = @JoinColumn(name = "file_id"),
             uniqueConstraints = @UniqueConstraint(columnNames = {"comment_id", "file_id"})
     )
-    private java.util.Collection<UploadedFileEntity> media;
+    private Collection<UploadedFileEntity> media;
 }
 

@@ -1,5 +1,7 @@
 package ru.MyCollection.App.service;
 
+import java.util.Optional;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import jakarta.persistence.EntityNotFoundException;
@@ -24,12 +26,12 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
-    public java.util.Optional<UserEntity> findById(Long id) {
+    public Optional<UserEntity> findById(Long id) {
         return repository.findById(id);
     }
 
     @Transactional(readOnly = true)
-    public java.util.Optional<UserEntity> findByUsername(String username) {
+    public Optional<UserEntity> findByUsername(String username) {
         return repository.findByUsername(username);
     }
 

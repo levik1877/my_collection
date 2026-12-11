@@ -1,5 +1,10 @@
 package ru.MyCollection.App.service;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Optional;
+
 import ru.MyCollection.App.model.entityEnums.FileCategory;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
@@ -32,19 +37,19 @@ public class UploadedFileService {
     private final FileTypeRepository fileTypeRepository;
 
     @Transactional(readOnly = true)
-    public java.util.Optional<UploadedFileEntity> findById(Long id) {
+    public Optional<UploadedFileEntity> findById(Long id) {
         return repository.findById(id);
     }
 
     @Transactional(readOnly = true)
     public List<UploadedFileEntity> getMediaForOwner(
-            java.util.Collection<UploadedFileEntity> media, Long ownerId
+            Collection<UploadedFileEntity> media, Long ownerId
     ) {
         if (media == null) {
             return List.of();
         }
-        var result = new java.util.ArrayList<UploadedFileEntity>();
-        var ids = new java.util.HashSet<Long>();
+        var result = new ArrayList<UploadedFileEntity>();
+        var ids = new HashSet<Long>();
         for (var file : media) {
             if (file == null || file.getId() == null) {
                 throw new IllegalArgumentException("File ID is required");

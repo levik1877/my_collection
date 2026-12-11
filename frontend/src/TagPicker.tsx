@@ -33,7 +33,7 @@ export function TagPicker({ value, onChange, token, onBusy }: {
     return () => { clearTimeout(timer); controller.abort() }
   }, [name, token, retry])
   const options = results.filter(tag => !value.some(selected => selected.id === tag.id))
-  const canCreate = !!name && !loading && !searchError && ![...results, ...value].some(tag => normalized(tag.name) === normalized(name))
+  const canCreate = !name.includes("#") && !!name && !loading && !searchError && ![...results, ...value].some(tag => normalized(tag.name) === normalized(name))
   const count = options.length + (canCreate ? 1 : 0)
   function select(tag: Tag) {
     if (!value.some(selected => selected.id === tag.id)) onChange([...value, tag])
@@ -63,6 +63,6 @@ export function TagPicker({ value, onChange, token, onBusy }: {
         {!count && <p>Нет доступных тегов. Введите другое название.</p>}
       </>}
     </div>}
-    {error && <p className="field-error" role="alert">{error}</p>}
+    {name.includes("#")&&<p className="field-error" role="alert">Название тега не должно содержать символ #.</p>}{error && <p className="field-error" role="alert">{error}</p>}
   </div>
 }

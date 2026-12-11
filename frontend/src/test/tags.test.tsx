@@ -12,6 +12,7 @@ it.each(['collection', 'item'])('selects and creates tags, then saves IDs for %s
  const mock = vi.fn(async (url:string, options?:RequestInit) => {
    let data:unknown = []
    if(url === '/api/user/me') data = {user:{id:9,username:'test'},profile:null}
+   else if(url === '/api/users/9/profile') data = {userId:9,username:'test',publicName:'Коллекционер'}
    else if(url === '/api/items/81') data = entry
    else if(url.startsWith('/api/tags?')) data = decodeURIComponent(url).includes('Новый') ? [] : [{id:2,name:'Монеты'}]
    else if(url === '/api/tags') { expect(JSON.parse(options?.body as string)).toEqual({name:'Новый'}); data = {id:3,name:'Новый'} }
