@@ -1,5 +1,7 @@
 package ru.MyCollection.App;
 
+import org.hamcrest.Matchers;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -86,7 +88,7 @@ class AccountFlowIntegrationTests {
                 .header("Origin", origin).header("Access-Control-Request-Method", "PATCH")
                 .header("Access-Control-Request-Headers", "authorization,content-type"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Methods", org.hamcrest.Matchers.containsString("PATCH")));
+                .andExpect(header().string("Access-Control-Allow-Methods", Matchers.containsString("PATCH")));
         mvc.perform(patch("/api/users/me").contextPath("/api").header("Origin", origin)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"publicName\":\"Updated\"}"))
                 .andExpect(status().isUnauthorized());

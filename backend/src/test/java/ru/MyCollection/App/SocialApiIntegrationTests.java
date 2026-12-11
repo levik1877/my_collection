@@ -1,5 +1,12 @@
 package ru.MyCollection.App;
 
+import java.util.ArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import org.springframework.security.core.userdetails.User;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,7 +50,7 @@ class SocialApiIntegrationTests {
     }
 
     private String token(UserEntity user) {
-        return "Bearer " + tokens.generateToken(org.springframework.security.core.userdetails.User
+        return "Bearer " + tokens.generateToken(User
                 .withUsername(user.getUsername()).password("unused").roles("USER").build());
     }
 
@@ -59,6 +66,27 @@ class SocialApiIntegrationTests {
     private CommentEntity createComment(UserEntity user, PostEntity post, CommentEntity parent) {
         return comments.save(new CommentEntity(null, post, user, parent, "Reply", OffsetDateTime.now(),
                 0L, 0L, false, List.of()));
+    }
+
+    @Test
+    void searchesProfilesAndSavesCommunityTags() throws Exception {
+        var owner = user();
+        var wall = community(owner, CommunityType.PERSONAL);
+        profiles.save(new ProfileEntity(null, owner, "Searchable profile", null, null, null, 17,
+                "About", LocalDate.now(), false, wall));
+        mvc.perform(get("/users/profiles").param("search", owner.getUsername()).param("size", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].reputation").value(17))
+                .andExpect(jsonPath("$.content[0].userId").value(owner.getId()))
+                .andExpect(jsonPath("$.hasNext").value(false));
+        mvc.perform(get("/posts").param("tagId", "999999999"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
+        mvc.perform(get("/communities").param("tagId", "999999999"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        var post = createPost(owner, wall, PostStatus.APPROVED);
+        mvc.perform(post("/post-reports").header("Authorization", token(owner))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"post\":{\"id\":" + post.getId() + "},\"message\":\"Own post\"}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -131,25 +159,25 @@ class SocialApiIntegrationTests {
         var owner = user();
         var second = user();
         var post = createPost(owner, community(owner, CommunityType.COMMUNITY), PostStatus.APPROVED);
-        var ready = new java.util.concurrent.CountDownLatch(4);
-        var start = new java.util.concurrent.CountDownLatch(1);
-        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(4)) {
-            var tasks = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+        var ready = new CountDownLatch(4);
+        var start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(4)) {
+            var tasks = new ArrayList<Future<?>>();
             for (int i = 0; i < 4; i++) {
                 var auth = token(i % 2 == 0 ? owner : second);
                 tasks.add(executor.submit(() -> {
                     ready.countDown();
-                    start.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    start.await(10, TimeUnit.SECONDS);
                     mvc.perform(put("/posts/" + post.getId() + "/vote").header("Authorization", auth)
                             .contentType(MediaType.APPLICATION_JSON).content("{\"value\":1}"))
                             .andExpect(status().isOk());
                     return null;
                 }));
             }
-            assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
             start.countDown();
             for (var task : tasks) {
-                task.get(20, java.util.concurrent.TimeUnit.SECONDS);
+                task.get(20, TimeUnit.SECONDS);
             }
         }
         assertEquals(2, votes.countByTargetIdAndValue(post.getId(), 1));
