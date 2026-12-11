@@ -24,12 +24,13 @@ public class PostController {
     public ResponseEntity<PageDto<PostDto>> findAll(
             Principal principal,
             @RequestParam(required = false) Long communityId,
+            @RequestParam(required = false) Long tagId,
             @RequestParam(defaultValue = "new") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
         return ResponseEntity.status(HttpStatus.OK).body(service.findAll(
-                principal == null ? null : principal.getName(), communityId, page, size, sort));
+                principal == null ? null : principal.getName(), communityId, tagId, page, size, sort));
     }
 
     @PreAuthorize("permitAll()")

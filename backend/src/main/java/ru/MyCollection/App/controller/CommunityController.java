@@ -21,8 +21,8 @@ public class CommunityController {
 
     @PreAuthorize("permitAll()")
     @GetMapping
-    public ResponseEntity<List<CommunityDto>> findAll(Principal principal) {
-        return ResponseEntity.status(HttpStatus.OK).body(service.findAll(principal == null ? null : principal.getName()));
+    public ResponseEntity<List<CommunityDto>> findAll(Principal principal, @RequestParam(required = false) Long tagId) {
+        return ResponseEntity.status(HttpStatus.OK).body(service.findAll(principal == null ? null : principal.getName(), tagId));
     }
 
     @PreAuthorize("permitAll()")

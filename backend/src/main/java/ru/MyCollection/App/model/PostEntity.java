@@ -96,6 +96,6 @@ public class PostEntity {
             inverseJoinColumns = @JoinColumn(name = "file_id"),
             uniqueConstraints = @UniqueConstraint(columnNames = {"post_id", "file_id"})
     )
-    private java.util.Collection<UploadedFileEntity> media;
+    private Collection<UploadedFileEntity> media;
 }
 

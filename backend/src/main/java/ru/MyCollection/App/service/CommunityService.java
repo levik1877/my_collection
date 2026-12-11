@@ -1,5 +1,10 @@
 package ru.MyCollection.App.service;
 
+import ru.MyCollection.App.dto.TagDto;
+
+import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
+
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,6 +26,8 @@ import java.util.ArrayList;
 public class CommunityService {
     private final CommunityRepository repository;
     private final UserService userService;
+    private final TagService tagService;
+    private final UploadedFileService uploadedFileService;
 
     @Transactional(readOnly = true)
     public Optional<CommunityEntity> findById(Long id) {
@@ -34,9 +41,10 @@ public class CommunityService {
     }
 
     @Transactional(readOnly = true)
-    public List<CommunityDto> findAll(String username) {
+    public List<CommunityDto> findAll(String username, Long tagId) {
         return repository.findAll().stream()
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()))
+                .filter(c -> tagId == null || c.getTags().stream().anyMatch(t -> tagId.equals(t.getId()) && !Boolean.TRUE.equals(t.getIsDeleted())))
                 .map(this::toDto).toList();
     }
 
@@ -51,6 +59,11 @@ public class CommunityService {
         var entityToSave = new CommunityEntity(
                 null, request.getName(), request.getDescription(), false, CommunityType.COMMUNITY, user.getId()
         );
+        entityToSave.setTags(request.getTags() == null ? entityToSave.getTags() : tagService.getActiveTags(request.getTags().stream().map(t -> {
+            if (t == null || t.getId() == null) throw new IllegalArgumentException("Tag ID is required");
+            return t.getId();
+        }).collect(Collectors.toSet())));
+        if (request.getAvatarFileId() != null) entityToSave.setAvatarFile(uploadedFileService.getImageForOwner(request.getAvatarFileId(), user.getId()));
         return toDto(repository.save(entityToSave));
     }
 
@@ -62,8 +75,13 @@ public class CommunityService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         var entityToSave = new CommunityEntity(
-                entity.getId(), request.getName(), request.getDescription(), entity.getIsDeleted(), entity.getType(), entity.getOwnerId()
+                entity.getId(), request.getName(), request.getDescription(), entity.getIsDeleted(), entity.getType(), entity.getOwnerId(), entity.getTags(), entity.getAvatarFile()
         );
+        entityToSave.setTags(request.getTags() == null ? entityToSave.getTags() : tagService.getActiveTags(request.getTags().stream().map(t -> {
+            if (t == null || t.getId() == null) throw new IllegalArgumentException("Tag ID is required");
+            return t.getId();
+        }).collect(Collectors.toSet())));
+        if (request.getAvatarFileId() != null) entityToSave.setAvatarFile(uploadedFileService.getImageForOwner(request.getAvatarFileId(), user.getId()));
         return toDto(repository.save(entityToSave));
     }
 
@@ -86,7 +104,7 @@ public class CommunityService {
         try {
             repository.delete(entity);
             repository.flush();
-        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+        } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Record is still referenced", exception);
         }
         return result;
@@ -123,7 +141,10 @@ public class CommunityService {
                 entity.getDescription(),
                 entity.getIsDeleted(),
                 entity.getType(),
-                entity.getOwnerId()
+                entity.getOwnerId(),
+                entity.getTags() == null ? List.of() : entity.getTags().stream().filter(t -> !Boolean.TRUE.equals(t.getIsDeleted())).map(t -> new TagDto(t.getId(), t.getName(), false)).toList(),
+                entity.getAvatarFile() == null ? null : entity.getAvatarFile().getId(),
+                entity.getAvatarFile() == null || Boolean.TRUE.equals(entity.getAvatarFile().getIsDeleted()) ? null : "/api/media/" + entity.getAvatarFile().getUri()
         );
     }
 }

@@ -1,5 +1,12 @@
 package ru.MyCollection.App.service;
 
+import ru.MyCollection.App.repository.CommentRepository;
+import ru.MyCollection.App.repository.PostVoteRepository;
+
+import java.util.HashSet;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,9 +27,9 @@ import java.util.ArrayList;
 @AllArgsConstructor
 public class PostService {
     private final PostRepository repository;
-    private final ru.MyCollection.App.repository.PostVoteRepository voteRepository;
+    private final PostVoteRepository voteRepository;
     private final ProfileService profileService;
-    private final ru.MyCollection.App.repository.CommentRepository commentRepository;
+    private final CommentRepository commentRepository;
     private final UserService userService;
     private final UploadedFileService uploadedFileService;
     private final CommunityService communityService;
@@ -34,14 +41,14 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public PageDto<PostDto> findAll(String username, Long communityId, int page, int size, String sort) {
+    public PageDto<PostDto> findAll(String username, Long communityId, Long tagId, int page, int size, String sort) {
         if (page < 0 || size < 1 || size > 100 || !List.of("new", "top").contains(sort)) {
             throw new IllegalArgumentException("Invalid pagination or sort");
         }
         var user = username == null ? null : userService.getActiveUser(username);
 
-        var result = repository.findFeed(communityId, sort,
-                org.springframework.data.domain.PageRequest.of(page, size));
+        var result = repository.findFeed(communityId, tagId, sort,
+                PageRequest.of(page, size));
         return new PageDto<>(result.getContent().stream().map(value -> toDto(value, username)).toList(),
                 page, size, result.hasNext());
     }
@@ -57,7 +64,7 @@ public class PostService {
             throw new IllegalArgumentException("Community ID is required");
         }
         var community = communityService.getWritable(request.getCommunity().getId(), user.getId());
-        var tagIds = new java.util.HashSet<Long>();
+        var tagIds = new HashSet<Long>();
         if (request.getTags() != null) {
             for (var tag : request.getTags()) {
                 if (tag == null || tag.getId() == null) {
@@ -86,7 +93,7 @@ public class PostService {
             throw new IllegalArgumentException("Community ID is required");
         }
         var community = communityService.getWritable(request.getCommunity().getId(), entity.getAuthor().getId());
-        var tagIds = new java.util.HashSet<Long>();
+        var tagIds = new HashSet<Long>();
         if (request.getTags() != null) {
             for (var tag : request.getTags()) {
                 if (tag == null || tag.getId() == null) {
@@ -98,9 +105,18 @@ public class PostService {
         var tags = request.getTags() == null ? entity.getTags() : tagService.getActiveTags(tagIds);
         var status = PostStatus.APPROVED;
         var entityToSave = new PostEntity(
-                entity.getId(), entity.getAuthor(), community, request.getTitle(), request.getBody(),
-                entity.getCreatedAt(), entity.getUpvoteCount(), entity.getDownvoteCount(),
-                status, tags, entity.getIsDeleted(), request.getMedia() == null ? entity.getMedia() :
+                entity.getId(),
+                entity.getAuthor(),
+                community,
+                request.getTitle(),
+                request.getBody(),
+                entity.getCreatedAt(),
+                entity.getUpvoteCount(),
+                entity.getDownvoteCount(),
+                status,
+                tags,
+                entity.getIsDeleted(),
+                request.getMedia() == null ? entity.getMedia() :
                 uploadedFileService.getMediaForOwner(request.getMedia(), entity.getAuthor().getId())
         );
         return toDto(repository.save(entityToSave), username);
@@ -126,7 +142,7 @@ public class PostService {
             voteRepository.flush();
             repository.delete(entity);
             repository.flush();
-        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+        } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Record is still referenced", exception);
         }
         return result;
