@@ -6,6 +6,7 @@ import ru.MyCollection.App.model.TagEntity;
 import java.util.List;
 
 public interface TagRepository extends JpaRepository<TagEntity, Long> {
+    Optional<TagEntity> findFirstByNameIgnoreCaseOrderByIdAsc(String name);
     Optional<TagEntity> findByIdAndIsDeletedFalse(Long id);
     List<TagEntity> findAllByIsDeletedFalse();
     boolean existsByIdAndIsDeletedFalse(Long id);

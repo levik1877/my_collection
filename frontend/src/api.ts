@@ -17,7 +17,7 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message) }
 }
 const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-export async function request<T>(path: string, options: { method?: string; body?: unknown; token?: string; signal?: AbortSignal } = {}): Promise<T> {
+export async function request<T>(path: string, options: { method?: string; body?: unknown; token?: string; signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {
   let response: Response
   const multipart = options.body instanceof FormData
   try {
@@ -25,7 +25,7 @@ export async function request<T>(path: string, options: { method?: string; body?
       method: options.method || 'GET',
       headers: { Accept: 'application/json', ...(options.body && !multipart ? { 'Content-Type': 'application/json' } : {}), ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}) },
       body: multipart ? options.body as FormData : options.body ? JSON.stringify(options.body) : undefined,
-      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(options.timeoutMs ?? 15000)]) : AbortSignal.timeout(options.timeoutMs ?? 15000),
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
