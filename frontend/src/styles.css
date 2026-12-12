@@ -611,3 +611,13 @@ select:focus, select:focus-visible, select:active { border-radius:var(--r-pill);
 .app-shell.moderation-shell > main { max-width:none; width:100%; }
 @media(max-width:760px){.app-shell.moderation-shell { padding-left:var(--s4); padding-right:var(--s4); }}
 .post-page .discussion-post:hover { background-color:var(--bg); }
+
+.ban-page { min-height:calc(100dvh - var(--header-h)); display:grid; place-items:center; padding:32px 16px; }
+.ban-card { width:100%; max-width:680px; padding:28px; border-radius:16px; color:#b42318; transition:background-color .2s ease; overflow-wrap:anywhere; }
+.ban-card:hover { background-color:rgba(180,35,24,.07); }
+.ban-card dl { margin:20px 0; }
+.ban-card dl > div { margin-block:10px; }
+.ban-card dt { font-weight:600; }
+.ban-card dd { margin:4px 0 0; }
+
+.ban-modal { width:min(900px, calc(100vw - 32px)); max-height:90dvh; overflow:auto; }

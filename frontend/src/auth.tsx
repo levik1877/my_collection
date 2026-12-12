@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, ApiError, type Account, type ProfileInput } from './api'
+import { api, ApiError, BanError, type BanDto, type Account, type ProfileInput } from './api'
 
 const storageKey = 'mycollection.session'
 function storedToken() { try { return sessionStorage.getItem(storageKey) } catch { return null } }
@@ -7,23 +7,25 @@ function persist(token: string | null) { try { token ? sessionStorage.setItem(st
 export function tokenExpiresAt(token: string): number | null {
   try { const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return typeof payload.exp === 'number' ? payload.exp * 1000 : null } catch { return null }
 }
-type Auth = { token: string | null; account: Account | null; loading: boolean; error: string; login: (username: string, password: string) => Promise<void>; logout: () => void; reload: () => void; createProfile: (profile: ProfileInput, edit?: boolean) => Promise<void> }
+type Auth = { ban:BanDto|null; token: string | null; account: Account | null; loading: boolean; error: string; login: (username: string, password: string) => Promise<void>; logout: () => void; reload: () => void; createProfile: (profile: ProfileInput, edit?: boolean) => Promise<void> }
 const Context = createContext<Auth | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [ban,setBan]=useState<BanDto|null>(null)
   const [token, setToken] = useState(storedToken)
   const [account, setAccount] = useState<Account | null>(null)
   const [loading, setLoading] = useState(!!token)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const generation = useRef(0)
-  function logout() { generation.current++; persist(null); setToken(null); setAccount(null); setLoading(false); setError('') }
+  function logout() { setBan(null); generation.current++; persist(null); setToken(null); setAccount(null); setLoading(false); setError('') }
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
     setLoading(true); setError('')
     api.me(token, controller.signal).then(setAccount).catch(err => {
       if (controller.signal.aborted) return
-      if (err instanceof ApiError && err.status === 401) { logout(); setError(err.message) }
+      if(err instanceof BanError){setBan(err.ban);setAccount(null)}
+      else if (err instanceof ApiError && err.status === 401) { logout(); setError(err.message) }
       else setError(err.message)
     }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
@@ -38,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token])
   async function login(username: string, password: string) {
     const current = ++generation.current
-    const result = await api.login(username, password)
+    let result;try{result=await api.login(username,password)}catch(err){if(err instanceof BanError){if(current===generation.current){setBan(err.ban);setAccount(null);setLoading(false)}return}throw err}
     if (!result?.token) throw new Error('Сервер не вернул токен входа.')
     if (current !== generation.current) return
     persist(result.token); setAccount(null); setLoading(true); setError(''); setToken(result.token)
@@ -51,6 +53,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (current === generation.current) setAccount(value => value ? { ...value, user: { ...value.user, id: profile.ownerId }, profile } : value)
     } catch (err) { if (err instanceof ApiError && err.status === 401) logout(); throw err }
   }
-  return <Context.Provider value={{ token, account, loading, error, login, logout, reload: () => setAttempt(x => x + 1), createProfile }}>{children}</Context.Provider>
+  return <Context.Provider value={{ ban, token, account, loading, error, login, logout, reload: () => setAttempt(x => x + 1), createProfile }}>{children}</Context.Provider>
 }
 export function useAuth() { const value = useContext(Context); if (!value) throw new Error('AuthProvider is required'); return value }
