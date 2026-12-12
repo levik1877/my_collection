@@ -36,7 +36,7 @@ public class LocationController {
                 .filter(value -> !Boolean.TRUE.equals(value.getIsDeleted()) && !Boolean.TRUE.equals(value.getCountry().getIsDeleted()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid city"));
         var country = city.getCountry();
-        var location = locations.findFirstByCountryIdAndCityId(country.getId(), city.getId())
+        var location = locations.findFirstByCountryIdAndCityIdAndIsDeletedFalse(country.getId(), city.getId())
                 .orElseGet(() -> locations.save(new LocationEntity(null, country, city)));
 
         return ResponseEntity.status(HttpStatus.OK).body(new LocationOptionDto(

@@ -15,6 +15,6 @@ public class LocationService {
 
     @Transactional(readOnly = true)
     public Optional<LocationEntity> findById(Long id) {
-        return repository.findById(id);
+        return repository.findByIdAndIsDeletedFalse(id);
     }
 }

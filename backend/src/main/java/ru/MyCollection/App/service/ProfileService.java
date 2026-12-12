@@ -193,8 +193,8 @@ public class ProfileService {
                 mediaUrl(profile.getAvatarFile()), mediaUrl(profile.getCoverFile()),
                 profile.getCommunity() == null ? null : profile.getCommunity().getId(),
                 profile.getReputation(),
-                profile.getLocation() == null ? null : profile.getLocation().getCountry().getName(),
-                profile.getLocation() == null ? null : profile.getLocation().getCity().getName(),
+                (profile.getLocation() == null || Boolean.TRUE.equals(profile.getLocation().getIsDeleted())) ? null : profile.getLocation().getCountry().getName(),
+                (profile.getLocation() == null || Boolean.TRUE.equals(profile.getLocation().getIsDeleted())) ? null : profile.getLocation().getCity().getName(),
                 profile.getSubscriberCount(), profile.getId()
         );
     }
@@ -248,7 +248,7 @@ public class ProfileService {
                 profile.getPublicName(),
                 profile.getCoverFile(),
                 profile.getAvatarFile(),
-                profile.getLocation() == null ? null : profile.getLocation(),
+                (profile.getLocation() == null || Boolean.TRUE.equals(profile.getLocation().getIsDeleted())) ? null : profile.getLocation(),
                 profile.getReputation(),
                 profile.getDescription(),
                 profile.getUpdateAt(),
