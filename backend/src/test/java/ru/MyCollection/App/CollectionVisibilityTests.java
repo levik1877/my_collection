@@ -12,7 +12,7 @@ import static org.mockito.Mockito.*;
 class CollectionVisibilityTests {
     @Test
     void publicCollectionsAreReadableByGuestsAndOtherUsers() {
-        var service = new CollectionService(null, null, null, null);
+        var service = new CollectionService(null, null, null, null, null);
         var collection = mock(CollectionDto.class);
         var owner = mock(UserEntity.class);
         var visitor = mock(UserEntity.class);

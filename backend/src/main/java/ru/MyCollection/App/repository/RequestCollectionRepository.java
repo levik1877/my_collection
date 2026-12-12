@@ -6,6 +6,7 @@ import ru.MyCollection.App.model.entityEnums.RequestStatus;
 import ru.MyCollection.App.model.RequestCollectionEntity;
 
 public interface RequestCollectionRepository extends JpaRepository<RequestCollectionEntity, Long> {
+    List<RequestCollectionEntity> findAllBySalesCollectionIdAndIsDeletedFalse(Long id);
     Optional<RequestCollectionEntity> findByIdAndIsDeletedFalse(Long id);
     List<RequestCollectionEntity> findAllByIsDeletedFalse();
     boolean existsByIdAndIsDeletedFalse(Long id);

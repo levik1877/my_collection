@@ -5,6 +5,7 @@ import ru.MyCollection.App.dto.TagDto;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import lombok.AllArgsConstructor;
+import ru.MyCollection.App.repository.RequestCollectionRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ import java.util.Optional;
 @AllArgsConstructor
 public class SalesCollectionService {
     private final SalesCollectionRepository repository;
+    private final RequestCollectionRepository requestRepository;
     private final CollectionService collectionService;
     private final UserService userService;
 
@@ -134,6 +136,9 @@ public class SalesCollectionService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         entity.setIsDeleted(true);
+        entity.setStatus(SalesStatus.PENDING);
+        requestRepository.findAllBySalesCollectionIdAndIsDeletedFalse(id)
+                .forEach(request -> request.setIsDeleted(true));
         entity.setUpdatedAt(OffsetDateTime.now());
         return toDto(repository.save(entity));
     }
