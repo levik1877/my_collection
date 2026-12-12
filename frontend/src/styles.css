@@ -679,3 +679,6 @@ select:focus, select:focus-visible, select:active { border-radius:var(--r-pill);
 .admin-permanent-mark { position:absolute; right:6px; bottom:6px; background:var(--surface); border-radius:50%; stroke-width:3; }
 
 .catalog-editor-anchor { scroll-margin-top:calc(var(--header-h) + 24px); }
+
+.sale-mark.object-auction-mark { display:flex; align-items:center; justify-content:center; background:#3159dc; color:#fff; width:auto; gap:8px; padding:8px 10px; white-space:nowrap; }
+.object-auction-mark > span { font-size:13px; font-weight:600; }

@@ -18,7 +18,7 @@ export function effectiveAuctionStatus(lot:Pick<Auction,'status'|'startsAt'|'end
  if(now>=Date.parse(lot.startsAt))return 'ACTIVE'
  return lot.status
 }
-function useAuctionStatus(lot:Auction|null) {
+export function useAuctionStatus(lot:Auction|null) {
  const [now,setNow]=useState(Date.now)
  useEffect(()=>{
   const update=()=>setNow(Date.now())

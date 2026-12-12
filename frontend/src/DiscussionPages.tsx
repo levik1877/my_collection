@@ -54,7 +54,7 @@ export function PublicProfile(){
    </div>
    <div className="profile-bio">{(profile.city||profile.country)&&<p className="profile-location">{[profile.city,profile.country].filter(Boolean).join(', ')}</p>}{profile.description&&<RichText text={profile.description}/>}</div>
   </section>
-  <SubscribeButton userId={profile.userId}/><section className="profile-materials"><div className="profile-tabs" role="tablist" aria-label="Материалы профиля">{['Посты','Коллекции','Отзывы'].map(label=><button role="tab" key={label} aria-selected={tab===label} onClick={()=>setTab(label)}>{label}</button>)}</div><div className="comments-heading" role="tabpanel" aria-label={tab}>{tab==='Посты'&&profile.communityId&&<DiscussionFeed communityId={profile.communityId} wall sectionTitle="Посты"/>}{tab==='Коллекции'&&<CollectionsPage ownerId={profile.userId} publicOnly/>}{tab==='Отзывы'&&<h2>Отзывы</h2>}</div></section>
+  <SubscribeButton userId={profile.userId}/><section className="profile-materials"><div className="profile-tabs" role="tablist" aria-label="Материалы профиля">{['Посты','Коллекции'].map(label=><button role="tab" key={label} aria-selected={tab===label} onClick={()=>setTab(label)}>{label}</button>)}</div><div className="comments-heading" role="tabpanel" aria-label={tab}>{tab==='Посты'&&profile.communityId&&<DiscussionFeed communityId={profile.communityId} wall sectionTitle="Посты"/>}{tab==='Коллекции'&&<CollectionsPage ownerId={profile.userId} publicOnly/>}</div></section>
  </>}</main>
 }
 export {RichText} from './MarkdownEditor'
