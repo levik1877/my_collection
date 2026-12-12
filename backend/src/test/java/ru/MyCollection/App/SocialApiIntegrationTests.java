@@ -164,7 +164,7 @@ class SocialApiIntegrationTests {
         mvc.perform(put("/posts/" + post.getId() + "/vote")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"value\":1}"))
                 .andExpect(status().isUnauthorized());
-        assertEquals(1, votes.countByTargetIdAndValue(post.getId(), 1));
+        assertEquals(1, votes.countByTargetIdAndValueAndIsDeletedFalse(post.getId(), 1));
     }
 
     @Test
@@ -231,7 +231,7 @@ class SocialApiIntegrationTests {
                 task.get(20, TimeUnit.SECONDS);
             }
         }
-        assertEquals(2, votes.countByTargetIdAndValue(post.getId(), 1));
+        assertEquals(2, votes.countByTargetIdAndValueAndIsDeletedFalse(post.getId(), 1));
         mvc.perform(get("/posts/" + post.getId())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.upvoteCount").value(2));
     }
