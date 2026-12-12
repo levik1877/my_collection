@@ -1,6 +1,8 @@
 package ru.MyCollection.App.exception;
 import lombok.Getter;
 import ru.MyCollection.App.dto.BanDto;
+
+
 @Getter
 public class BannedException extends RuntimeException {
     private final BanDto ban;

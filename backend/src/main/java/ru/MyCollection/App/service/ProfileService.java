@@ -3,6 +3,7 @@ package ru.MyCollection.App.service;
 import ru.MyCollection.App.dto.AuthorDto;
 import ru.MyCollection.App.dto.PageDto;
 import ru.MyCollection.App.dto.PublicProfileDto;
+import ru.MyCollection.App.dto.SubscriptionProfileDto;
 import ru.MyCollection.App.model.UploadedFileEntity;
 import ru.MyCollection.App.model.UserEntity;
 
@@ -117,7 +118,8 @@ public class ProfileService {
                 profileToUpdate.getDescription(),
                 profileToUpdate.getUpdateAt(),
                 profileToUpdate.getIsDeleted(),
-                profileEntity.getCommunity()
+                profileEntity.getCommunity(),
+                profileEntity.getSubscriberCount()
         );
 
         return toDto(repository.save(profileToSave));
@@ -172,7 +174,8 @@ public class ProfileService {
                 profileToUpdate.getDescription() == null ? profileEntity.getDescription() : profileToUpdate.getDescription(),
                 LocalDate.now(),
                 profileEntity.getIsDeleted(),
-                profileEntity.getCommunity().getId()
+                profileEntity.getCommunity().getId(),
+                profileEntity.getSubscriberCount()
         ));
 
         return profile;
@@ -191,8 +194,14 @@ public class ProfileService {
                 profile.getCommunity() == null ? null : profile.getCommunity().getId(),
                 profile.getReputation(),
                 profile.getLocation() == null ? null : profile.getLocation().getCountry().getName(),
-                profile.getLocation() == null ? null : profile.getLocation().getCity().getName()
+                profile.getLocation() == null ? null : profile.getLocation().getCity().getName(),
+                profile.getSubscriberCount(), profile.getId()
         );
+    }
+
+    public SubscriptionProfileDto getSubscriptionProfile(ProfileEntity profile) {
+        return new SubscriptionProfileDto(profile.getOwner().getId(), profile.getPublicName(),
+                profile.getOwner().getUsername(), mediaUrl(profile.getAvatarFile()));
     }
 
     @Transactional(readOnly = true)
@@ -210,6 +219,10 @@ public class ProfileService {
         var result = repository.searchPublic(search == null ? "" : search.trim(), PageRequest.of(page, size));
         return new PageDto<>(result.getContent().stream()
                 .map(p -> getPublicProfile(p.getOwner().getId())).toList(), page, size, result.hasNext());
+    }
+
+    public void changeSubscriberCount(Long profileId, long delta) {
+        repository.changeSubscriberCount(profileId, delta);
     }
 
     private String mediaUrl(UploadedFileEntity file) {
@@ -240,7 +253,8 @@ public class ProfileService {
                 profile.getDescription(),
                 profile.getUpdateAt(),
                 profile.getIsDeleted(),
-                profile.getCommunity().getId()
+                profile.getCommunity().getId(),
+                profile.getSubscriberCount()
         );
     }
 }

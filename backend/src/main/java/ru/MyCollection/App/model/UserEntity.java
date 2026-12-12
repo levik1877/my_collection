@@ -3,10 +3,13 @@ package ru.MyCollection.App.model;
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.SQLJoinTableRestriction;
+import lombok.ToString;
+import lombok.EqualsAndHashCode;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -16,7 +19,6 @@ import java.util.Collection;
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class UserEntity {
 
     @Id
@@ -58,4 +60,28 @@ public class UserEntity {
     @ColumnDefault("false")
     private Boolean isDeleted = false;
 
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "profile_subscription", joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "profile_id"))
+    @SQLJoinTableRestriction("is_deleted = false")
+    @Immutable
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Collection<ProfileEntity> subscribedProfiles;
+
+    public UserEntity(Long id, Collection<RoleEntity> roles, String username, String passwordHash,
+            String email, LocalDate emailVerifiedAt, LocalDate createdAt, LocalDate updateAt,
+            LocalDate lastLoginAt, Boolean isDeleted) {
+        this.id = id;
+        this.roles = roles;
+        this.username = username;
+        this.passwordHash = passwordHash;
+        this.email = email;
+        this.emailVerifiedAt = emailVerifiedAt;
+        this.createdAt = createdAt;
+        this.updateAt = updateAt;
+        this.lastLoginAt = lastLoginAt;
+        this.isDeleted = isDeleted;
+    }
 }

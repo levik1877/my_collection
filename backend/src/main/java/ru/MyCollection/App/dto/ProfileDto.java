@@ -46,4 +46,6 @@ public class ProfileDto {
     Boolean isDeleted;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     Long communityId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    Long subscriberCount;
 }

@@ -70,7 +70,8 @@ public class RegistrationController {
                 profileToCreate.getDescription(),
                 null,
                 null,
-                null
+                null,
+                0L
         ));
         return ResponseEntity.status(HttpStatus.CREATED).body(profile);
     }

@@ -15,4 +15,6 @@ public class PublicProfileDto {
     Integer reputation;
     String country;
     String city;
+    Long subscriberCount;
+    Long profileId;
 }

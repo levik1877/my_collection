@@ -621,3 +621,7 @@ select:focus, select:focus-visible, select:active { border-radius:var(--r-pill);
 .ban-card dd { margin:4px 0 0; }
 
 .ban-modal { width:min(900px, calc(100vw - 32px)); max-height:90dvh; overflow:auto; }
+
+.subscription-row { align-items:center; gap:16px; }
+.subscription-row > div { flex:1; min-width:0; }
+.subscription-row > button { flex-shrink:0; }

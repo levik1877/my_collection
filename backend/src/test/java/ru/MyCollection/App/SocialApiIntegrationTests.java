@@ -8,6 +8,8 @@ import java.util.concurrent.TimeUnit;
 import org.springframework.security.core.userdetails.User;
 
 import org.junit.jupiter.api.Test;
+import static org.hamcrest.Matchers.nullValue;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -42,6 +44,55 @@ class SocialApiIntegrationTests {
     @Autowired ProfileRepository profiles;
     @Autowired PostVoteRepository votes;
     @Autowired JwtTokenUtils tokens;
+    @Autowired ProfileSubscriptionRepository subscriptions;
+    @Autowired TransactionTemplate subscriptionTransactions;
+
+    @Test
+    void subscribesRestoresAndProtectsProfileSubscriptions() throws Exception {
+        var subscriber = user();
+        var owner = user();
+        var profile = profiles.save(new ProfileEntity(null, owner, "Subscription target", null, null, null, 0,
+                null, LocalDate.now(), false, community(owner, CommunityType.PERSONAL)));
+        String body = "{\"profileId\":" + profile.getId() + "}";
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/profile-subscriptions").header("Authorization", token(subscriber))
+                    .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.userId").value(subscriber.getId()))
+                    .andExpect(jsonPath("$.profile.userId").value(owner.getId()))
+                    .andExpect(jsonPath("$.profile.publicName").value("Subscription target"))
+                    .andExpect(jsonPath("$.profile.username").value(owner.getUsername()))
+                    .andExpect(jsonPath("$.profile.avatarUrl").value(nullValue()))
+                    .andExpect(jsonPath("$.profile.email").doesNotExist())
+                    .andExpect(jsonPath("$.subscribeAt").exists());
+        }
+        assertEquals(1L, profiles.findById(profile.getId()).orElseThrow().getSubscriberCount());
+        mvc.perform(get("/users/" + owner.getId() + "/profile"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.subscriberCount").value(1))
+                .andExpect(jsonPath("$.profileId").value(profile.getId()));
+        mvc.perform(get("/profile-subscriptions").header("Authorization", token(subscriber)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].profileId").value(profile.getId()))
+                .andExpect(jsonPath("$[0].profile.userId").value(owner.getId()))
+                .andExpect(jsonPath("$[0].profile.username").value(owner.getUsername()));
+        var subscription = subscriptionTransactions.execute(status ->
+                subscriptions.findByUserIdAndProfileId(subscriber.getId(), profile.getId()).orElseThrow());
+        assertEquals(1, subscriptions.findAllByUserIdAndIsDeletedFalse(subscriber.getId()).size());
+        subscriptionTransactions.executeWithoutResult(status -> assertEquals(1,
+                users.findById(subscriber.getId()).orElseThrow().getSubscribedProfiles().size()));
+        mvc.perform(delete("/profile-subscriptions/" + subscription.getId()).header("Authorization", token(owner)))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/profile-subscriptions/" + subscription.getId()).header("Authorization", token(subscriber)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isDeleted").value(true));
+        assertEquals(0L, profiles.findById(profile.getId()).orElseThrow().getSubscriberCount());
+        subscriptionTransactions.executeWithoutResult(status -> assertEquals(0,
+                users.findById(subscriber.getId()).orElseThrow().getSubscribedProfiles().size()));
+        mvc.perform(post("/profile-subscriptions").header("Authorization", token(subscriber))
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(subscription.getId()))
+                .andExpect(jsonPath("$.isDeleted").value(false));
+        assertEquals(1L, profiles.findById(profile.getId()).orElseThrow().getSubscriberCount());
+    }
 
     private UserEntity user() {
         String name = "u" + UUID.randomUUID().toString().replace("-", "");

@@ -89,4 +89,16 @@ public class ProfileEntity {
             )
     )
     private CommunityEntity community;
+
+    // Updated atomically through ProfileRepository, never by ordinary profile edits.
+    @Column(name = "subscriber_count", nullable = false, updatable = false)
+    @ColumnDefault("0")
+    private Long subscriberCount = 0L;
+
+    public ProfileEntity(Long id, UserEntity owner, String publicName, UploadedFileEntity avatarFile,
+            UploadedFileEntity coverFile, LocationEntity location, Integer reputation, String description,
+            LocalDate updateAt, Boolean isDeleted, CommunityEntity community) {
+        this(id, owner, publicName, avatarFile, coverFile, location, reputation, description,
+                updateAt, isDeleted, community, 0L);
+    }
 }
