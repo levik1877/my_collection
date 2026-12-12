@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
+    <script>try { var theme = localStorage.getItem('mycollection.theme'); var dark = theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.querySelector('meta[name="theme-color"]').content = dark ? '#171717' : '#ffffff'; } catch (_) {}</script>
     <meta name="description" content="MyCollection — сообщество коллекционеров. Коллекции, находки и разговоры о вещах с историей." />
     <title>MyCollection — сообщество коллекционеров</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

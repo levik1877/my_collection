@@ -6,7 +6,7 @@ import App from '../App'
 import {AuthProvider} from '../auth'
 const rows=[{id:1,type:'COLLECTION',objectId:8,name:'Коллекция марок',description:'Набор',price:1200,images:[],tags:[{id:1,name:'Марки'}]},{id:1,type:'ITEM',objectId:9,name:'Редкая марка',description:'Полное описание марки',price:500,images:[{id:2,filename:'stamp.jpg'}],tags:[{id:1,name:'Марки'}]}]
 function mockApi(){
- const fetcher=vi.fn(async(url:string)=>new Response(JSON.stringify(url.startsWith('/api/sales')?rows:url==='/api/tags'?[{id:1,name:'Марки'}]:url==='/api/items/9'?{id:9,collectionId:8,ownerId:3,name:'Редкая марка',description:'Полное описание марки',images:[{id:2,filename:'stamp.jpg'}],tags:[],likeCount:0}:url==='/api/users/3/profile'?{username:'collector'}:[])))
+ const fetcher=vi.fn(async(url:string)=>new Response(JSON.stringify(url.startsWith('/api/sales')?rows:url==='/api/tags'?[{id:1,name:'Марки'}]:url==='/api/items/9'?{id:9,collectionId:8,ownerId:3,visibility:'PUBLIC',name:'Редкая марка',description:'Полное описание марки',images:[{id:2,filename:'stamp.jpg'}],tags:[],likeCount:0}:url==='/api/users/3/profile'?{username:'collector'}:[])))
  vi.stubGlobal('fetch',fetcher);return fetcher
 }
 it('links public ads to object IDs and opens the existing exhibit page',async()=>{

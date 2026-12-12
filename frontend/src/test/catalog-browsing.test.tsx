@@ -56,13 +56,13 @@ it('requests tag-filtered posts starting from page zero after loading more',asyn
  expect(fetcher.mock.calls.some(([url])=>url.includes('tagId=1&page=0'))).toBe(true)
  expect(fetcher.mock.calls.some(([url])=>url.includes('tagId=1&page=1'))).toBe(false)
 })
-it('loads auction cards from the future API and filters by tag',async()=>{
- const lot={id:4,type:'ITEM',objectId:82,name:'Аукционная монета',images:[],tags:[tags[0]],startingPrice:1000,currentPrice:null,status:'SCHEDULED',startsAt:'2026-12-10T12:00:00Z',endsAt:'2026-12-12T12:00:00Z'}
- const fetcher=vi.fn(async(url:string)=>json(url==='/api/tags'?tags:page(url.includes('tagId=2')?[]:[lot])))
+it('loads auction cards from the current API and filters by tag',async()=>{
+ const lot={id:4,itemId:82,startingPrice:1000,currentPrice:1000,bidStep:100,bids:[],status:'APPROVED',startsAt:'2099-12-10T12:00:00Z',endsAt:'2099-12-12T12:00:00Z'}
+ const fetcher=vi.fn(async(url:string)=>json(url==='/api/tags'?tags:url==='/api/auctions/items'?[lot]:url==='/api/items/82'?{id:82,ownerId:3,name:'Аукционная монета',images:[],tags:[tags[0]]}:[]))
  vi.stubGlobal('fetch',fetcher);show('/auctions')
  await screen.findByRole('heading',{name:'Аукционная монета'})
- expect(screen.getByRole('link',{name:'Аукционная монета'}).getAttribute('href')).toBe('/items/82')
+ expect(screen.getByRole('link',{name:'Аукционная монета'}).getAttribute('href')).toBe('/auctions/items/4')
  await userEvent.setup().click(screen.getByRole('button',{name:'#Марки'}))
- await screen.findByText('По выбранному тегу аукционов нет.')
- expect(fetcher.mock.calls.some(([url])=>url==='/api/auctions?size=20&tagId=2&page=0')).toBe(true)
+ await screen.findByText('Аукционов нет.')
+ expect(fetcher.mock.calls.some(([url])=>url==='/api/auctions/items')).toBe(true)
 })

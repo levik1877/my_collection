@@ -11,7 +11,7 @@ import { api, request, ApiError } from './api'
 import { useAuth } from './auth'
 
 type Entry = { id: number; ownerId: number; collectionId?: number | null; status?: string; name: string; description: string; coverFilename: string | null; coverFileId: number | null; visibility: string; tags: Tag[]; images: {id:number;filename:string}[]; likeCount:number }
-function Likes({ count, id, kind }: {count:number;id:number;kind:'collections'|'items'}) {
+export function Likes({ count, id, kind }: {count:number;id:number;kind:'collections'|'items'}) {
  const {token,account,logout}=useAuth();const key='mycollection.like:'+account?.user.id+':'+kind+':'+id
  const [liked,setLiked]=useState(false);const [total,setTotal]=useState(count||0);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const pending=useRef(false)
  useEffect(()=>{try{setLiked(!!account&&sessionStorage.getItem(key)==='1')}catch{setLiked(false)}setTotal(count||0);setError('')},[key,count,account?.user.id])
