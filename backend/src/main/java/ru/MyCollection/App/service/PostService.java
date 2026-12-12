@@ -158,14 +158,15 @@ public class PostService {
         getReadable(id, username);
         var vote = voteRepository.findByTargetIdAndUserId(id, user.getId())
                 .orElse(new PostVoteEntity(entity, user, 0));
-        var reputationDelta = request.getValue() - vote.getValue();
+        var reputationDelta = request.getValue() - (Boolean.TRUE.equals(vote.getIsDeleted()) ? 0 : vote.getValue());
+        vote.setIsDeleted(false);
         vote.setValue(request.getValue());
         voteRepository.saveAndFlush(vote);
         if (!entity.getAuthor().getId().equals(user.getId())) {
             reputationService.change(entity.getAuthor().getId(), reputationDelta);
         }
-        entity.setUpvoteCount(voteRepository.countByTargetIdAndValue(id, 1));
-        entity.setDownvoteCount(voteRepository.countByTargetIdAndValue(id, -1));
+        entity.setUpvoteCount(voteRepository.countByTargetIdAndValueAndIsDeletedFalse(id, 1));
+        entity.setDownvoteCount(voteRepository.countByTargetIdAndValueAndIsDeletedFalse(id, -1));
         repository.save(entity);
         return new VoteDto(entity.getUpvoteCount(), entity.getDownvoteCount(),
                 entity.getUpvoteCount() - entity.getDownvoteCount(), request.getValue());
@@ -217,7 +218,7 @@ public class PostService {
                 entity.getTags() == null ? List.of() : new ArrayList<>(entity.getTags()),
                 entity.getIsDeleted(),
                 entity.getMedia() == null ? List.of() : new ArrayList<>(entity.getMedia()),
-                username == null ? 0 : voteRepository.findByTargetIdAndUserId(entity.getId(),
+                username == null ? 0 : voteRepository.findByTargetIdAndUserIdAndIsDeletedFalse(entity.getId(),
                         userService.getActiveUser(username).getId()).map(value -> value.getValue()).orElse(0),
                 entity.getUpvoteCount() - entity.getDownvoteCount(),
                 commentRepository.countByPostIdAndIsDeletedFalseAndAuthorIsDeletedFalse(entity.getId())
