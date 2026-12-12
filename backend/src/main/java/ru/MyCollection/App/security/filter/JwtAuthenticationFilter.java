@@ -14,6 +14,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import ru.MyCollection.App.security.JwtTokenUtils;
 import io.jsonwebtoken.JwtException;
+import ru.MyCollection.App.security.service.SessionAccessService;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.io.IOException;
 import java.util.stream.Collectors;
@@ -23,6 +26,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenUtils jwtTokenUtils;
+    private final SessionAccessService sessionAccessService;
 
     @Override
     protected void doFilterInternal(
@@ -49,10 +53,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            UserDetails currentUser;
+            try {
+                currentUser = sessionAccessService.load(username);
+            } catch (ResponseStatusException exception) {
+                SecurityContextHolder.clearContext();
+                response.setStatus(exception.getStatusCode().value());
+                return;
+            }
             UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(
                     username,
                     null,
-                    jwtTokenUtils.getRoles(jwt).stream().map(SimpleGrantedAuthority::new).collect(Collectors.toList())
+                    currentUser.getAuthorities()
             );
             SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
         }

@@ -14,12 +14,15 @@ import ru.MyCollection.App.dto.RegistrationUserDto;
 import ru.MyCollection.App.dto.TokenResponseDto;
 import ru.MyCollection.App.dto.UserDto;
 import ru.MyCollection.App.security.JwtTokenUtils;
+import ru.MyCollection.App.service.BanService;
+import ru.MyCollection.App.exception.BannedException;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
     private final CustomUserDetailsService userService;
     private final JwtTokenUtils jwtTokenUtils;
+    private final BanService banService;
     @Lazy
     private final AuthenticationManager authenticationManager;
 
@@ -32,6 +35,8 @@ public class AuthService {
                         authRequest.getPassword()
                 )
         );
+        var ban = banService.checkLogin(authRequest.getUsername());
+        if (ban != null) throw new BannedException(ban);
         UserDetails userDetails = userService.loadUserByUsername(authRequest.getUsername());
         String token = jwtTokenUtils.generateToken(userDetails);
         userService.setLastLoginDateUserByUsername(authRequest.getUsername());
