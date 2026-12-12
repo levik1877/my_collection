@@ -677,3 +677,5 @@ select:focus, select:focus-visible, select:active { border-radius:var(--r-pill);
 .admin-record-actions { flex-wrap:nowrap; min-width:0; width:max-content; gap:4px; padding:4px; border-radius:var(--r-media); background:var(--surface); }
 .button.admin-icon-action { position:relative; display:inline-flex; justify-content:center; align-items:center; width:40px; height:40px; min-width:40px; padding:0; flex-shrink:0; }
 .admin-permanent-mark { position:absolute; right:6px; bottom:6px; background:var(--surface); border-radius:50%; stroke-width:3; }
+
+.catalog-editor-anchor { scroll-margin-top:calc(var(--header-h) + 24px); }

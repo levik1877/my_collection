@@ -47,6 +47,7 @@ class AdminApiIntegrationTests {
     @Autowired RoleRepository roles;
     @Autowired ProfileRepository profiles;
     @Autowired PostRepository posts;
+    @Autowired BanRepository bans;
     @Autowired PostVoteRepository votes;
     @Autowired JwtTokenUtils tokens;
     @Autowired ObjectMapper json;
@@ -80,6 +81,21 @@ class AdminApiIntegrationTests {
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         assertFalse(response.contains("passwordHash"));
         return json.readTree(response).get("id").asLong();
+    }
+
+    @Test
+    void rejectsExistingTokenWithBanDetailsWithoutPrivateUserFields() throws Exception {
+        var target = user("ROLE_USER");
+        String existingToken = token(target);
+        mvc.perform(get("/user/me").header("Authorization", existingToken)).andExpect(status().isNotFound());
+        bans.save(new BanEntity(null, target, "Session blocked", OffsetDateTime.now().plusHours(1),
+                admin, OffsetDateTime.now(), false, BanStatus.BANNED, null, null));
+        mvc.perform(get("/user/me").header("Authorization", existingToken))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.status").value("BANNED"))
+                .andExpect(jsonPath("$.message").value("Session blocked"))
+                .andExpect(jsonPath("$.user.id").value(target.getId()))
+                .andExpect(jsonPath("$.user.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.user.email").doesNotExist());
     }
 
     @Test

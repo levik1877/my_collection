@@ -1,5 +1,11 @@
 export type BanDto={id:number;user:Record<string,unknown>;message:string;time:string|null;moderator:Record<string,unknown>|null;bannedAt:string|null;isDeleted:boolean;status:string}
 export class BanError extends Error {constructor(public ban:BanDto){super(ban.message)}}
+type BanListener = (token: string, ban: BanDto) => void
+const banListeners = new Set<BanListener>()
+export function onSessionBanned(listener: BanListener) {
+  banListeners.add(listener)
+  return () => { banListeners.delete(listener) }
+}
 export type User = { id: number | null; username: string; email: string; createdAt: string | null }
 export type Profile = { communityId?: number; id: number; ownerId: number; publicName: string; description: string | null; reputation: number; avatarFileId: number | null; coverFileId: number | null; avatarFilename: string | null; coverFilename: string | null; locationId: number | null; country: string | null; city: string | null }
 export type ProfileInput = { publicName: string; description: string; locationId: number | null; avatarFileId: number | null; coverFileId: number | null }
@@ -28,7 +34,10 @@ export async function request<T>(path: string, options: { method?: string; body?
   const text = await response.text()
   let data: any = null
   try { data = text ? JSON.parse(text) : null } catch { /* Empty proxy errors are handled by status. */ }
-  if (response.status===403&&data&&typeof data.id==='number'&&data.user&&typeof data.message==='string'&&'bannedAt' in data&&'status' in data) throw new BanError(data)
+  if (response.status===403&&data&&typeof data.id==='number'&&data.user&&typeof data.message==='string'&&'bannedAt' in data&&data.status==='BANNED') {
+    if (options.token) banListeners.forEach(listener => listener(options.token!, data))
+    throw new BanError(data)
+  }
   if (!response.ok) {
     if (response.status === 401) throw new ApiError(401, path === '/auth' ? 'Неверный логин или пароль.' : 'Сессия завершилась. Войдите снова.')
     if (response.status === 413) throw new ApiError(413, 'Изображение слишком большое. Выберите файл до 10 МБ.')

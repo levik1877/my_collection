@@ -125,7 +125,7 @@ export function ProfileSetupPage({ edit = false }: { edit?: boolean }) {
     } finally { setBusy(false); setStatus('') }
   }
   return <main id="main-content" className="auth-layout profile-setup-layout">
-    <Link className="back-link" to="/">Вернуться к сообществу</Link>
+    <Link className="back-link" to="/">Вернуться на форум</Link>
     {!edit && <RegistrationSteps step={2}/>}
     <div className="auth-form-heading"><h1>{edit ? 'Редактирование профиля' : 'Ваш профиль'}</h1><p>Расскажите, кто стоит за коллекцией.</p></div>
     {!auth.token && <section className="resume-session">

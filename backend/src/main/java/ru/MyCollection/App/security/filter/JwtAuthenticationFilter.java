@@ -8,7 +8,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import tools.jackson.databind.ObjectMapper;
+import ru.MyCollection.App.exception.BannedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -19,7 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.io.IOException;
-import java.util.stream.Collectors;
+
 
 @Component
 @RequiredArgsConstructor
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenUtils jwtTokenUtils;
     private final SessionAccessService sessionAccessService;
+    private final ObjectMapper objectMapper;
 
     @Override
     protected void doFilterInternal(
@@ -56,6 +58,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UserDetails currentUser;
             try {
                 currentUser = sessionAccessService.load(username);
+            } catch (BannedException exception) {
+                SecurityContextHolder.clearContext();
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType("application/json");
+                response.setCharacterEncoding("UTF-8");
+                response.getWriter().write(objectMapper.writeValueAsString(exception.getBan()));
+                return;
             } catch (ResponseStatusException exception) {
                 SecurityContextHolder.clearContext();
                 response.setStatus(exception.getStatusCode().value());

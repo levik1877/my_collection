@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, ApiError, BanError, type BanDto, type Account, type ProfileInput } from './api'
+import { api, ApiError, BanError, onSessionBanned, type BanDto, type Account, type ProfileInput } from './api'
 
 const storageKey = 'mycollection.session'
 function storedToken() { try { return sessionStorage.getItem(storageKey) } catch { return null } }
@@ -17,17 +17,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const generation = useRef(0)
-  function logout() { setBan(null); generation.current++; persist(null); setToken(null); setAccount(null); setLoading(false); setError('') }
+  const activeToken = useRef(token)
+  function logout() { activeToken.current = null; setBan(null); generation.current++; persist(null); setToken(null); setAccount(null); setLoading(false); setError('') }
+  function endBannedSession(value: BanDto) { logout(); setBan(value) }
+  useEffect(() => onSessionBanned((requestToken, value) => {
+    if (requestToken === activeToken.current) endBannedSession(value)
+  }), [])
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
     setLoading(true); setError('')
-    api.me(token, controller.signal).then(setAccount).catch(err => {
-      if (controller.signal.aborted) return
-      if(err instanceof BanError){setBan(err.ban);setAccount(null)}
+    const current = generation.current
+    api.me(token, controller.signal).then(value => {
+      if (!controller.signal.aborted && current === generation.current) setAccount(value)
+    }).catch(err => {
+      if (controller.signal.aborted || current !== generation.current) return
+      if(err instanceof BanError) endBannedSession(err.ban)
       else if (err instanceof ApiError && err.status === 401) { logout(); setError(err.message) }
       else setError(err.message)
-    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    }).finally(() => { if (!controller.signal.aborted && current === generation.current) setLoading(false) })
     return () => controller.abort()
   }, [token, attempt])
   useEffect(() => {
@@ -38,12 +46,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(expire, Math.max(0, Math.min(expiry - Date.now(), 2147483647)))
     return () => clearTimeout(timer)
   }, [token])
+  useEffect(() => {
+    if (!token) return
+    const controller = new AbortController()
+    let checking = false
+    const check = async () => {
+      if (document.hidden || checking || activeToken.current !== token) return
+      checking = true
+      try { await api.me(token, controller.signal) }
+      catch (err) {
+        if (controller.signal.aborted || activeToken.current !== token) return
+        if (err instanceof BanError) endBannedSession(err.ban)
+        else if (err instanceof ApiError && err.status === 401) logout()
+      } finally { checking = false }
+    }
+    const timer = window.setInterval(check, 15000)
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      controller.abort()
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [token])
   async function login(username: string, password: string) {
     const current = ++generation.current
-    let result;try{result=await api.login(username,password)}catch(err){if(err instanceof BanError){if(current===generation.current){setBan(err.ban);setAccount(null);setLoading(false)}return}throw err}
+    let result;try{result=await api.login(username,password)}catch(err){if(err instanceof BanError){if(current===generation.current){endBannedSession(err.ban)}return}throw err}
     if (!result?.token) throw new Error('Сервер не вернул токен входа.')
     if (current !== generation.current) return
-    persist(result.token); setAccount(null); setLoading(true); setError(''); setToken(result.token)
+    activeToken.current = result.token; setBan(null); persist(result.token); setAccount(null); setLoading(true); setError(''); setToken(result.token)
   }
   async function createProfile(input: ProfileInput, edit = false) {
     if (!token || !account) throw new Error('Войдите в аккаунт, чтобы создать профиль.')

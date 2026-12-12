@@ -45,7 +45,7 @@ it('filters communities with all API tags and excludes personal blogs',async()=>
  await screen.findByRole('heading',{name:'Филателисты'})
 })
 it('requests tag-filtered posts starting from page zero after loading more',async()=>{
- const post={id:1,title:'Монета',body:'Описание',author:{id:1,username:'collector'},community:{id:1,name:'Сообщество'},createdAt:'2026-12-01',tags:[tags[0]]}
+ const post={id:1,title:'Монета',body:'Описание',author:{id:1,username:'collector'},community:{id:1,name:'Форум'},createdAt:'2026-12-01',tags:[tags[0]]}
  const fetcher=vi.fn(async(url:string)=>json(url==='/api/tags'?tags:url.includes('tagId=1')?page([post]):url.includes('page=1')?page([{...post,id:2,title:'Ещё монета'}]):page([post],true)))
  vi.stubGlobal('fetch',fetcher);show('/');const actor=userEvent.setup()
  await screen.findByRole('heading',{name:'Монета'})
