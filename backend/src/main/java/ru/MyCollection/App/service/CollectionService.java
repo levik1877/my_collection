@@ -25,6 +25,7 @@ import java.util.Optional;
 @AllArgsConstructor
 public class CollectionService {
     private final CollectionRepository repository;
+    private final ReputationService reputationService;
     private final UserService userService;
     private final UploadedFileService uploadedFileService;
     private final TagService tagService;
@@ -219,6 +220,9 @@ public class CollectionService {
         }
         var count = entity.getLikeCount() == null ? 0L : entity.getLikeCount();
         entity.setLikeCount(Math.addExact(count, 1L));
+        if (!entity.getOwner().getId().equals(viewer.getId())) {
+            reputationService.change(entity.getOwner().getId(), 10);
+        }
         repository.save(entity);
         return new LikeCountDto(entity.getId(), entity.getLikeCount());
     }
@@ -234,6 +238,9 @@ public class CollectionService {
         }
         var count = entity.getLikeCount() == null ? 0L : entity.getLikeCount();
         entity.setLikeCount(Math.max(0L, count - 1L));
+        if (count > 0 && !entity.getOwner().getId().equals(viewer.getId())) {
+            reputationService.change(entity.getOwner().getId(), -10);
+        }
         repository.save(entity);
         return new LikeCountDto(entity.getId(), entity.getLikeCount());
     }

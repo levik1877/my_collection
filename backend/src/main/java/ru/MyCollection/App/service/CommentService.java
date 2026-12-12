@@ -26,6 +26,7 @@ import java.util.ArrayList;
 @AllArgsConstructor
 public class CommentService {
     private final CommentRepository repository;
+    private final ReputationService reputationService;
     private final CommentVoteRepository voteRepository;
     private final ProfileService profileService;
     private final UserService userService;
@@ -141,8 +142,12 @@ public class CommentService {
         getReadable(id, username);
         var vote = voteRepository.findByTargetIdAndUserId(id, user.getId())
                 .orElse(new CommentVoteEntity(entity, user, 0));
+        var reputationDelta = request.getValue() - vote.getValue();
         vote.setValue(request.getValue());
         voteRepository.saveAndFlush(vote);
+        if (!entity.getAuthor().getId().equals(user.getId())) {
+            reputationService.change(entity.getAuthor().getId(), reputationDelta);
+        }
         entity.setUpvoteCount(voteRepository.countByTargetIdAndValue(id, 1));
         entity.setDownvoteCount(voteRepository.countByTargetIdAndValue(id, -1));
         repository.save(entity);

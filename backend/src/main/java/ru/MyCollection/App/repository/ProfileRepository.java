@@ -5,11 +5,21 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
 import ru.MyCollection.App.model.ProfileEntity;
 
 import java.util.Optional;
 
 public interface ProfileRepository  extends JpaRepository<ProfileEntity, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select p from ProfileEntity p where p.owner.id = :ownerId and p.isDeleted = false
+            and p.id = (select max(p2.id) from ProfileEntity p2
+                        where p2.owner.id = :ownerId and p2.isDeleted = false)
+            """)
+    Optional<ProfileEntity> findFirstByOwnerIdAndIsDeletedFalseOrderByIdDescForReputation(@Param("ownerId") Long ownerId);
     Optional<ProfileEntity> findByIdAndIsDeletedFalse(Long id);
     List<ProfileEntity> findAllByIsDeletedFalse();
     boolean existsByIdAndIsDeletedFalse(Long id);
